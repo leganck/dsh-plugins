@@ -1,79 +1,79 @@
-# magpie on NAS（gateway 模式 + Traefik 访问）
+# magpie on NAS（官方镜像 + Traefik 访问）
 
 NAS 上跑 magpie，给 storage-hub 提供 OpenAI 兼容的 LLM 入口（经验抽取等），
 服务端不再依赖 Windows 机器上的 magpie。
+
+**用官方镜像 `ghcr.io/yetone/magpie`，不自己打包。**
+官方镜像本身就是「无桌面终端版」（Debian slim，只带 CLI + 浏览器 UI），
+不需要 webkit2gtk，也不需要自己编译二进制。
 
 ## 访问方式
 
 | 用途 | 地址 | 鉴权 |
 |---|---|---|
-| Web UI（浏览器改配置/看账号） | `https://<magpie-host>/?k=<MAGPIE_WEB_KEY>` | Traefik basic auth（用户 `admin`）+ 页面自带 `?k=` |
-| gateway（OpenAI 兼容 API） | 容器间 `http://magpie:3425/v1` | magpie gateway key（`Authorization: Bearer sk-...`） |
+| **Web UI** | `https://<magpie-host>/?k=<MAGPIE_WEB_KEY>` | Traefik basic auth（用户 `admin`）+ 官方页面自带的 `?k=` |
+| **gateway（API）** | 容器间 `http://magpie:3425/v1` | magpie gateway key（`Authorization: Bearer sk-...`） |
 
-- Traefik 用的是本机已有的 docker provider + dnspod 证书（与 `<host>` 同一套），
-  路由由 compose 里的 labels 声明，**不需要改 Traefik 配置文件**
-- gateway **不对公网暴露**（只走 `gateway` 网络，容器间访问）
+- 路由与证书沿用本机 Traefik 的 docker provider + dnspod（与 `<host>` 同一套），
+  只需 compose labels，**不改 Traefik 配置文件**
+- gateway **不发布宿主端口**，只走 `gateway` 网络给其它容器用
 
-## 为什么不是直接 `./magpie`
+## 关键配置（对应官方文档 /docs/docker）
 
-`magpie-linux-amd64` 是 **Wails 桌面程序**，动态链接 `libwebkit2gtk-4.1.so.0`；
-即使只跑 gateway 也必须先有这套 GUI 库，否则：
+| 项 | 值 |
+|---|---|
+| 镜像 | `ghcr.io/yetone/magpie:0.1.3850`（与 Windows 端同版本，数据兼容；也可用 `latest`/`stable`/`daily`） |
+| 启动命令 | `web --addr 0.0.0.0:3430 --no-open`（不带 `web` 就只跑 gateway，只能命令行配） |
+| 端口 | `3425` gateway、`3430` 浏览器 UI（反代只需 3430，它也响应 `/v1`） |
+| 数据卷 | `./config` → `/config`（官方布局：`magpie/ home/ cache/ data/ state/`） |
+| 用户 | 非 root `uid 65532` → 宿主要 `chown -R 65532:65532 config` |
+| 健康检查 | 镜像自带 `HEALTHCHECK`（`magpie healthcheck`），`docker ps` 显示 healthy |
 
-```text
-./magpie: error while loading shared libraries: libwebkit2gtk-4.1.so.0: cannot open shared object file
-```
+> 之前我用 `magpie-linux-amd64` + 自建 Dockerfile 也能跑，但那是**桌面版二进制**，
+> 动态链接 `libwebkit2gtk-4.1`，得在容器里装一整套 GUI 库、还要 Xvfb 之类；
+> 官方镜像 169MB、无需任何 GUI 依赖，直接替换掉。
 
-所以用容器把依赖包进来，并用官方给的服务器模式启动（官方说明：
-「the app's window in a browser, with the gateway — no desktop needed: WSL, a server over SSH」）：
-
-```text
-magpie web --gateway --no-open --addr 0.0.0.0:4425
-```
-
-**gateway 与 Web UI 必须分开端口**：都写 3425 会互相抢（日志报 `served by another magpie`）。
-
-## 凭据放哪（都在 NAS 的 `deploy/magpie/` 目录，600 权限）
+## 凭据放哪（NAS 的 `deploy/magpie/`，600 权限）
 
 | 文件 | 内容 |
 |---|---|
-| `.env` | `MAGPIE_WEB_BASICAUTH=admin:$$apr1$$...`（Traefik basic auth，`$` 要写成 `$$`）+ `MAGPIE_WEB_KEY` |
-| `.webui-password` | Web UI 的明文密码（测试/找回来源） |
-| `gateway.key` | 给 storage-hub 用的 gateway key（`sk-...`） |
+| `.env` | `MAGPIE_WEB_BASICAUTH=admin:$$apr1$$...`（`$` 要写成 `$$`）+ `MAGPIE_WEB_KEY` |
+| `.webui-password` | Web UI 明文密码 |
+| `gateway.key` | 给 storage-hub 用的 gateway key |
 
-> `.env` 里的 htpasswd 必须把 `$` 转义成 `$$`，否则 compose 会把它当变量插值，
-> shell 里 `set -a; . .env` 会直接报 `apr1: unbound variable`。
-
-## 发 gateway key（TTL 上限 30 天）
+## 发 gateway key
 
 ```bash
-docker exec magpie sh -c 'cd /magpie && ./magpie gateway-key issue --ttl 720h --name nas-storage-hub --json'
-docker exec magpie sh -c 'cd /magpie && ./magpie gateway-key list'
+docker exec magpie magpie gateway-key add "nas-storage-hub"   # 打印 sk-...（默认不过期）
+docker exec magpie magpie gateway-key list                    # 看状态/额度/有效期
+docker exec magpie magpie gateway-key issue --ttl 720h --name x  # 需要限时的用这个（TTL 上限 30 天）
 ```
 
-到期（`expires`）前重签一次，然后把新 key 填进
-storage-hub「模型 → 经验抽取 → API Key」（或直接改 `gateway.key` 后 PUT 配置）。
+拿到新 key 后填进 storage-hub「模型 → 经验抽取 → API Key」（base URL 保持 `http://magpie:3425/v1`）。
 
-## 数据目录
+## 数据从哪来
 
-`./data` → 容器 `/magpie/data`（magpie 用「可执行文件同级 data」）。
-从 Windows 端 `D:\DevTools\Scoop\persist\magpie-ai-beta\data` 只拷了配置与凭据
-（`providers.json / logins.json / settings.json / plugin-*`），没拷 cache / usage / backups。
+从 Windows 端 `D:\DevTools\Scoop\persist\magpie-ai-beta\data`
+只拷了配置与凭据（`providers.json / logins.json / settings.json / plugin-*`），
+放到 `./config/magpie/`（官方布局里 magpie 自己的文件就在这一层），没拷 cache / usage / backups。
 
 ⚠️ **Windows 端 7 个模型，NAS 端目前只暴露 1 个**（`auto/deepseek-v4.1-flash`）：
 其余 provider 的登录态在 Windows 走系统密钥链，跨机器拷不过来，
-要在 Web UI 里重新登录或填 API Key。
+需要在 `https://<magpie-host>` 的 **Providers** 里重新登录或填 API Key。
 
 ## 启停与排障
 
 ```bash
 cd /vol1/1000/Docker/compose/magpie
-docker compose up -d                 # 首次会 build 镜像（装 webkit 依赖，几分钟）
+docker compose up -d            # 官方镜像，秒级；不带 build
 docker compose logs -f magpie
-docker compose down
+docker compose pull && docker compose up -d    # 升级
 
-curl -sk -o /dev/null -w '%{http_code}\n' https://<magpie-host>/                    # 期望 401
+docker exec -it magpie bash     # 进容器（magpie 已在 PATH 上）
+docker ps --filter name=magpie  # 看 healthy
+curl -sk -o /dev/null -w '%{http_code}\n' https://<magpie-host>/                     # 401
 curl -sk -o /dev/null -w '%{http_code}\n' -u admin:<密码> \
-     "https://<magpie-host>/?k=<MAGPIE_WEB_KEY>"                                     # 期望 200/303
+     "https://<magpie-host>/?k=<MAGPIE_WEB_KEY>"                                      # 200/303
 ```
 
 `restart: unless-stopped` —— 开机/重启后自动拉起。
