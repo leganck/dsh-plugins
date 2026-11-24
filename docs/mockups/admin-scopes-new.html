@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>mockup · 代码资产（新）</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#fff; --line:#e7eaef; --line-strong:#d5dae2;
+    --ink:#1b1f24; --muted:#667085; --unit:#98a2b3;
+    --ok:#067647; --ok-bg:#ecfdf3; --warn:#b54708; --bad:#b42318; --blue:#175cd3;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:13px/1.55 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  /* ---------- 顶栏：只留 1 主 1 次 1 更多 ---------- */
+  header{display:flex;align-items:center;gap:12px;height:48px;padding:0 20px;
+    background:var(--card);border-bottom:1px solid var(--line)}
+  .logo{width:22px;height:22px;border-radius:6px;background:#2563eb;color:#fff;
+    display:grid;place-items:center;font-size:12px;font-weight:700}
+  .brand{font-weight:650;letter-spacing:.2px}
+  .brand small{font-weight:400;color:var(--muted);margin-left:6px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:5px}
+  .meta{color:var(--muted);font-size:12px}
+  .spacer{flex:1}
+  .btn{height:30px;padding:0 12px;border:1px solid var(--line-strong);background:#fff;border-radius:8px;
+    font:inherit;font-size:12.5px;color:var(--ink);cursor:pointer}
+  .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+  .btn.icon{width:30px;padding:0;display:grid;place-items:center;color:var(--muted)}
+  /* ---------- 标签 ---------- */
+  nav{display:flex;gap:2px;padding:0 14px;background:var(--card);border-bottom:1px solid var(--line)}
+  nav a{padding:11px 14px;font-size:13px;color:var(--muted);text-decoration:none;border-bottom:2px solid transparent}
+  nav a.on{color:var(--ink);font-weight:600;border-color:var(--blue)}
+  main{max-width:1600px;margin:0 auto;padding:20px}
+  /* ---------- 页头：一个标题 + 一句话 + 一个主按钮 + 三个指标 ---------- */
+  .tabhead{display:flex;align-items:flex-end;gap:16px;margin-bottom:14px}
+  .tabhead .title{min-width:300px;padding-right:8px}
+  .tabhead h1{margin:0;font-size:20px;font-weight:650;letter-spacing:.2px}
+  .tabhead p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+  .tabhead .spacer{flex:1}
+  .kpis{display:flex;gap:34px;padding:2px 0 2px 6px;border-left:1px solid var(--line);padding-left:22px}
+  .kpi b{display:block;font-size:24px;font-weight:650;letter-spacing:-.2px;line-height:1.2}
+  .kpi span{font-size:11.5px;color:var(--unit)}
+  .kpi.ok b{color:var(--ok)}
+  /* ---------- 状态结论行：一屏一句话 ---------- */
+  .verdict{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;
+    background:var(--ok-bg);color:#054f31;font-size:12.5px;margin-bottom:14px}
+  .verdict b{font-weight:600}
+  .verdict .spacer{flex:1}
+  .verdict a{color:#054f31;font-size:12px}
+  /* ---------- 两列：主列表 + 侧栏工具 ---------- */
+  .grid{display:grid;grid-template-columns:1fr 296px;gap:14px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+  .card>h2{display:flex;align-items:center;gap:10px;margin:0;padding:13px 16px;
+    font-size:13px;font-weight:650;border-bottom:1px solid var(--line)}
+  .card>h2 .count{margin-left:auto;font-weight:400;font-size:12px;color:var(--muted)}
+  /* ---------- 表格：12 列 → 6 列 ---------- */
+  .sheet{max-height:calc(100vh - 340px);overflow:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{position:sticky;top:0;z-index:2;background:#fbfcfd;text-align:left;
+    padding:9px 12px;font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.3px;
+    border-bottom:1px solid var(--line);white-space:nowrap}
+  tbody td{padding:11px 12px;border-bottom:1px solid #f1f3f6;vertical-align:middle}
+  tbody tr:hover{background:#fafbff}
+  .repo{font-weight:600}
+  .repo .id{display:block;font:11.5px var(--mono);color:var(--unit);margin-top:1px}
+  .tag{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:600}
+  .tag.main{background:#eef4ff;color:#1849a9} .tag.branch{background:#fdf2fa;color:#a11043}
+  .ref{font:12px var(--mono);color:var(--muted);margin-left:6px}
+  .cov{display:flex;align-items:center;gap:10px}
+  .cov .bar{width:96px;height:6px;border-radius:99px;background:#eef0f4;overflow:hidden}
+  .cov .bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
+  .cov b{font-variant-numeric:tabular-nums;font-weight:600}
+  .num{font-variant-numeric:tabular-nums;font-weight:600}
+  .unit{color:var(--unit);font-size:11.5px;font-weight:400;margin-left:3px}
+  .time{color:var(--muted)}
+  .row-acts{display:flex;gap:6px;justify-content:flex-end}
+  /* ---------- 列表收尾：sticky 底栏，永远看得见 ---------- */
+  .listfoot{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;
+    padding:10px 16px;background:var(--card);border-top:1px solid var(--line);
+    border-radius:0 0 12px 12px;font-size:12px;color:var(--muted)}
+  .listfoot .end{color:var(--unit)}
+  .listfoot .pager{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--ink)}
+  .listfoot .pager b{font-variant-numeric:tabular-nums;font-weight:600}
+  /* ---------- 侧栏工具：默认折叠，不抢主列表 ---------- */
+  .aside .card{margin-bottom:12px}
+  .aside .card>h2{padding:11px 14px;border-bottom:none;font-size:12.5px;color:var(--ink)}
+  .aside .card>h2 .chev{margin-left:auto;color:var(--unit);font-size:11px}
+  .aside p{margin:0;padding:0 14px 12px;color:var(--muted);font-size:12px}
+  .aside .danger{border-color:#f3d2cf}
+  .aside .danger>h2{color:var(--bad)}
+  .aside a.act{display:block;margin:0 14px 12px;font-size:12.5px}
+</style></head>
+<body>
+<header>
+  <span class="logo">DS</span>
+  <span class="brand">storage-hub<small>控制台</small></span>
+  <span class="meta"><span class="dot"></span>ready · bge-base-zh · CUDA · Tesla P4</span>
+  <span class="spacer"></span>
+  <span class="meta">更新于 15:02:11</span>
+  <button class="btn">刷新</button>
+  <button class="btn icon" title="更多：暂停嵌入 / 恢复嵌入 / 退出">⋯</button>
+</header>
+
+<nav>
+  <a href="#">概览</a><a href="#">经验</a><a href="#" class="on">代码资产</a>
+  <a href="#">统计</a><a href="#">模型</a><a href="#">API Key</a><a href="#">日志</a>
+</nav>
+
+<main>
+  <!-- 页头：一屏只有一个标题、一句目标、一个主按钮、三个指标 -->
+  <div class="tabhead">
+    <div class="title">
+      <h1>代码资产</h1>
+      <p>管理远端索引：同步状态、补嵌缺口、重复血统</p>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b>6</b><span>个作用域</span></div>
+      <div class="kpi"><b>46,490</b><span>块</span></div>
+      <div class="kpi ok"><b>100%</b><span>向量覆盖率</span></div>
+    </div>
+    <span class="spacer"></span>
+    <button class="btn primary">同步全部作用域</button>
+  </div>
+
+  <!-- 一句话结论：不需要逐行读表 -->
+  <div class="verdict">
+    <b>✅ 已同步完成</b><span>6 个作用域 · 46,490 块 · 覆盖率 100% · 无待补嵌</span>
+    <span class="spacer"></span><a href="#">查看同步历史 →</a>
+  </div>
+
+  <div class="grid">
+    <!-- 主列：唯一的主列表 -->
+    <section class="card">
+      <h2>作用域<span class="count">共 6 条 · 按最近同步排序</span></h2>
+      <div class="sheet">
+        <table>
+          <thead><tr>
+            <th style="width:32px"><input type="checkbox"></th>
+            <th>仓库</th><th>类型 / 引用</th><th style="width:170px">覆盖</th><th class="num" style="width:96px">块数</th><th>最近同步</th>
+            <th style="text-align:right">操作</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td><input type="checkbox"></td>
+              <td><span class="repo">deepseek-harness<span class="id">bbcdb118d8b3</span></span></td>
+              <td><span class="tag main">main</span><span class="ref">default</span></td>
+              <td><span class="cov"><span class="bar"><i style="width:100%"></i></span><b>100%</b></span></td>
+              <td class="num">33,658</td>
+              <td class="time">4 分钟前</td>
+              <td><div class="row-acts"><button class="btn icon" title="用于检索">⌕</button><button class="btn icon" title="更多：查看命名空间 / 删除">⋯</button></div></td>
+            </tr>
+            <tr>
+              <td><input type="checkbox"></td>
+              <td><span class="repo">smartpos-crm-order<span class="id">bdfd9b2d1adc</span></span></td>
+              <td><span class="tag main">main</span><span class="ref">default</span></td>
+              <td><span class="cov"><span class="bar"><i style="width:100%"></i></span><b>100%</b></span></td>
+              <td class="num">2,246</td>
+              <td class="time">15 分钟前</td>
+              <td><div class="row-acts"><button class="btn icon">⌕</button><button class="btn icon">⋯</button></div></td>
+            </tr>
+            <tr>
+              <td><input type="checkbox"></td>
+              <td><span class="repo">work-log<span class="id">dca12950abcd</span></span></td>
+              <td><span class="tag branch">branch</span><span class="ref">dev</span></td>
+              <td><span class="cov"><span class="bar"><i style="width:100%"></i></span><b>100%</b></span></td>
+              <td class="num">8,481</td>
+              <td class="time">9 分钟前</td>
+              <td><div class="row-acts"><button class="btn icon">⌕</button><button class="btn icon">⋯</button></div></td>
+            </tr>
+            <tr>
+              <td><input type="checkbox"></td>
+              <td><span class="repo">energy<span class="id">36731c3a7140</span></span></td>
+              <td><span class="tag branch">branch</span><span class="ref">v3-dev-study</span></td>
+              <td><span class="cov"><span class="bar"><i style="width:100%"></i></span><b>100%</b></span></td>
+              <td class="num">1,402</td>
+              <td class="time">4 分钟前</td>
+              <td><div class="row-acts"><button class="btn icon">⌕</button><button class="btn icon">⋯</button></div></td>
+            </tr>
+            <tr>
+              <td><input type="checkbox"></td>
+              <td><span class="repo">dsh-plugins<span class="id">02fa1d9ff35d</span></span></td>
+              <td><span class="tag main">main</span><span class="ref">default</span></td>
+              <td><span class="cov"><span class="bar"><i style="width:100%"></i></span><b>100%</b></span></td>
+              <td class="num">693</td>
+              <td class="time">4 分钟前</td>
+              <td><div class="row-acts"><button class="btn icon">⌕</button><button class="btn icon">⋯</button></div></td>
+            </tr>
+            <tr>
+              <td><input type="checkbox"></td>
+              <td><span class="repo">desktop<span class="id">0708b260354b</span></span></td>
+              <td><span class="tag main">main</span><span class="ref">default</span></td>
+              <td><span class="cov"><span class="bar"><i style="width:100%"></i></span><b>100%</b></span></td>
+              <td class="num">10</td>
+              <td class="time">4 分钟前</td>
+              <td><div class="row-acts"><button class="btn icon">⌕</button><button class="btn icon">⋯</button></div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="listfoot">
+        <span>显示 1–6 / 共 <b class="num">6</b> 条</span>
+        <span class="end">— 已到底 —</span>
+        <span class="pager">
+          每页 <b>50</b>
+          <button class="btn" disabled>上一页</button>
+          <b>1 / 1</b>
+          <button class="btn" disabled>下一页</button>
+        </span>
+      </div>
+    </section>
+
+    <!-- 侧栏：工具默认折叠，不抢主列表 -->
+    <aside class="aside">
+      <section class="card">
+        <h2>检索测试<span class="chev">▾</span></h2>
+        <p>同一查询并列试代码块与经验，看 rank 与耗时。</p>
+        <a class="act" href="#">打开检索面板 →</a>
+      </section>
+      <section class="card">
+        <h2>重复血统<span class="chev">▸</span></h2>
+        <p>未检测到重复 ✓</p>
+      </section>
+      <section class="card danger">
+        <h2>危险操作<span class="chev">▸</span></h2>
+        <p>清空全部作用域（客户端下次同步会自动重建）。默认折叠。</p>
+      </section>
+    </aside>
+  </div>
+</main>
+</body></html>
