@@ -46,6 +46,7 @@ env:
 jobs:
   meta:
     runs-on: ubuntu-latest
+    if: github.server_url == 'https://github.com'
     outputs:
       version: ${{ steps.v.outputs.version }}
       push: ${{ steps.v.outputs.push }}
@@ -72,6 +73,7 @@ jobs:
   base:
     needs: meta
     runs-on: ubuntu-latest
+    if: github.server_url == 'https://github.com'
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -118,6 +120,7 @@ jobs:
   app:
     needs: [meta, base]
     runs-on: ubuntu-latest
+    if: github.server_url == 'https://github.com'
     timeout-minutes: 20
     strategy:
       fail-fast: false

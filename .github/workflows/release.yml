@@ -27,6 +27,7 @@ concurrency:
 jobs:
   publish:
     runs-on: windows-latest
+    if: github.server_url == 'https://github.com'
     steps:
       - uses: actions/checkout@v4
         with:

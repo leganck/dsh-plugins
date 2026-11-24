@@ -23,6 +23,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    if: github.server_url == 'https://github.com'
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
