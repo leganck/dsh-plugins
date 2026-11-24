@@ -1,6 +1,7 @@
 name: probe
 # 一次性探针：看 CI job 容器里有没有 docker / 能不能访问宿主 daemon
 on:
+  push: {}
   workflow_dispatch: {}
 jobs:
   env:
