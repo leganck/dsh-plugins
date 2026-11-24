@@ -1,0 +1,34 @@
+# NAS 上的 magpie：gateway 供 storage-hub 调 LLM，Web UI 经 Traefik 暴露给人工改配置。
+#
+# 访问方式（Traefik，与 dsh-embed 同一套 dnspod 证书）：
+#   https://<magpie-host>/?k=<MAGPIE_WEB_KEY>      ← 浏览器打开，先过 basic auth
+# gateway 不对外暴露，容器间走 http://magpie:3425/v1（需 magpie gateway key）
+services:
+  magpie:
+    image: magpie:0.1.3850
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: magpie
+    restart: unless-stopped
+    environment:
+      MAGPIE_ADDR: 0.0.0.0:3425
+      MAGPIE_WEB_KEY: ${MAGPIE_WEB_KEY:-}
+    volumes:
+      - ./data:/magpie/data
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=gateway
+      # Web UI（4425）：magpie 的页面能改配置、能看到 provider key，必须加 basic auth
+      - traefik.http.services.magpie.loadbalancer.server.port=4425
+      - traefik.http.routers.magpie.rule=Host(`<magpie-host>`)
+      - traefik.http.routers.magpie.entrypoints=websecure
+      - traefik.http.routers.magpie.tls.certresolver=dnspod
+      - traefik.http.routers.magpie.middlewares=magpie-auth@docker
+      - traefik.http.middlewares.magpie-auth.basicauth.users=${MAGPIE_WEB_BASICAUTH:?need htpasswd}
+    networks:
+      - gateway
+
+networks:
+  gateway:
+    external: true
