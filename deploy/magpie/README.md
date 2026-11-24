@@ -61,6 +61,54 @@ docker exec magpie magpie gateway-key issue --ttl 720h --name x  # 需要限时�
 其余 provider 的登录态在 Windows 走系统密钥链，跨机器拷不过来，
 需要在 `https://<magpie-host>` 的 **Providers** 里重新登录或填 API Key。
 
+## WebDAV 同步（与 Windows 端共用一份配置）
+
+**地址要用 NAS 自己的 LAN 入口，不要用公网域名。**
+
+```text
+✗ https://dav.dsh-plugins.fnos.net:443/备份
+  容器里报：dial tcp: lookup dav.dsh-plugins.fnos.net on 127.0.0.11:53: no such host
+  原因：容器用 Docker 内嵌 DNS（127.0.0.11），转发到宿主的 192.168.10.3；
+        这个名字的记录只在另一个网段的 DNS（192.168.50.233）里，NAS 这边查不到
+✓ http://<nas-ip>:5005/备份
+  fnOS 自带 WebDAV：5005 是 http、5006 是 https（PROPFIND 都返回 207）；
+        走 LAN 直连 → 不依赖 DNS / DDNS / 证书，也不吃公网回环
+```
+
+改地址：
+
+```bash
+docker exec magpie magpie webdav set address=http://<nas-ip>:5005/备份
+# 或者直接改 /vol1/1000/Docker/compose/magpie/config/magpie/sync.json 的 url 字段（官方镜像里没有 python3）
+```
+
+**NAS 端是"跟随者"**：`magpie webdav follow on` —— 每 3 分钟拉一次服务器的配置，
+不把自己的（只有一个模型的）配置推上去覆盖 Windows 那份。
+
+### 另一个坑：服务器上的备份文件被写坏
+
+即使 DNS 通了，同步还会报：
+
+```text
+the file magpie/magpie.magpie-backup on the WebDAV server is a magpie backup cut short
+or damaged (14680064 bytes): a write to it was interrupted
+```
+
+修复（在**写了这份备份的那台机器**上——这里是 Windows）：
+
+```powershell
+magpie.exe webdav upload     # 用本机配置覆盖坏文件；旧的会留在 sync 文件夹里
+magpie.exe webdav now        # 确认 ✓ synced
+```
+
+然后 NAS 上 `docker exec magpie magpie webdav follow on && docker exec magpie magpie webdav now`，
+状态里会出现 `✓ synced` + `Replaced here by newer ones from another computer: providers, settings, agents' models`。
+
+> 同步成功后 NAS 的模型从 1 个变成 6 个（`auto/glm-5.3`、`auto/glm-5.3-flash`、`auto/deepseek-v4.1-flash`、
+> `zcode/GLM-5.4`、`zcode/GLM-5.3`、`zcode/GLM-5.3-Flash`）。
+> 但 `zcode/*` 调用报 `ZCode: 身份验证失败`——那些 provider 的登录态在 Windows 走系统密钥链，
+> 同步带不过来，要在 NAS 的供应商页面重新登录。
+
 ## 启停与排障
 
 ```bash
