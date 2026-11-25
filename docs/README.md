@@ -37,7 +37,6 @@ admin-search.png     检索（独立 tab）
 admin-stats.png      统计（页头三指标 + 结论条）
 admin-memories.png   经验库（有真实数据）
 admin-llm-card.png   模型页·经验抽取配置卡
-magpie-official.png  NAS 上 magpie（官方镜像）经 Traefik 访问
 ```
 
 ## 空索引库
