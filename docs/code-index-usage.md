@@ -44,7 +44,7 @@
 
 **为什么必须传**：工具允许访问的根 = 工作区根（`<user-home>\.dsh\profiles\desktop`）+ 会话 cwd。
 业务会话的 cwd 常是 `D:\work\bug-analysis`（**不是 git 仓库、也不含业务代码**）。不传 `path` 时工具就落到 cwd 上 →
-在一个文档目录里检索，命中全是工单 md/json，还会顺手在该目录建出一个空库（见 `report-empty-indexes.md`）。
+在一个文档目录里检索，命中全是工单 md/json，还会顺手在该目录建出一个空库。
 
 **三条硬规则**（0.16+ 授权语义）：
 
@@ -96,7 +96,7 @@ code_graph path=D:\Code\smartpos\erp\smartpos-erp-pos symbol=billList direction=
 | --- | --- | --- |
 | 返回「该目录还没有索引：…」 | 该仓没建过库 | `code_index path=<仓库根>`；或先跑 `node scripts/preindex-common-repos.mjs` 看清单 |
 | 返回「路径不在当前工作空间内」 | 没传 `path` / 传了父目录或子目录 / 不是 git 仓 | 改传**仓库根绝对路径**（有 `.git` 的那层） |
-| 报拒绝但脚本说「✓ 已建库」 | 库存在但 `chunks=0`（空库，历史残留） | `code_index_status path=…` 确认；`code_index path=… mode=full` 重建；空库成因见 `report-empty-indexes.md` |
+| 报拒绝但脚本说「✓ 已建库」 | 库存在但 `chunks=0`（空库，历史残留） | `code_index_status path=…` 确认；`code_index path=… mode=full` 重建；空库成因见 README「空索引库」一节 |
 | 命中一堆同名类/方法，看不出哪个是本仓的 | 同名跨仓，且边是**按名字匹配**的低置信度边 | `path` 锁到一个仓；`code_graph` 每条邻居都带 `path:行`；`weight` 低的结果只当线索 |
 | 纯中文 query 召回很差 | 语义向量对中文标识符跨语言召回弱 | 中英混合（`"billList 账单 查询"`）；先用 grep/`code_map` 拿到真实标识符再搜 |
 | 语义命中少但关键词命中还行 | 远端向量不通（只丢语义召回，不报错） | 不影响使用；要纯关键词就 `mode=fts` |

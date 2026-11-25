@@ -12,4 +12,4 @@
 | plan-experience-system.md | 存储/端点设计被 plan-storage-hub.md §2.3 取代；管道 prompt/评测集细节仍被引用 |
 
 当前唯一活跃规划：[plan-storage-hub.md](../plan-storage-hub.md)（storage-hub 架构 v3）。
-配套使用文档：[code-index-usage.md](../code-index-usage.md)、[report-empty-indexes.md](../report-empty-indexes.md)。
+配套使用文档：[code-index-usage.md](../code-index-usage.md)、~~report-empty-indexes.md~~（一次性扫描报告，2026-11-25 重整时删除；成因见 [docs/README.md](../README.md#空索引库)）。

@@ -151,9 +151,10 @@ pnpm 缓存旧包未重拉），所以 expand/code_graph/闸门/降权全都没�
 | T-261120-dedup | dedup | **closed（Lead 抽验通过）** | vectors CAS化(v2)/lineages merge(事务+merged_into观察期)/duplicates检测/cleanup脚本 | code-index-service（与gov有同文件分工约定：MemoryStore归gov，IndexStore向量区归dedup） |
 | T-261120-ui2 | ui2 | **closed（Lead 抽验通过 + 并发修复）** | 驾驶舱概览/Review Inbox/治理流水/融合裁决/分组视图/receipt toast | server.py ADMIN_HTML |
 
-设计依据：docs/research-mature-solutions-and-mnemon.md（LangSmith run观测/knowns Review Inbox/Memanto冲突双方保留/CAS/alias观察期/Mnemon receipt文化）+ docs/diagnosis-admin-ui-governance-duplicates.md。
+设计依据：业界调研（LangSmith run 观测 / knowns Review Inbox / Memanto 冲突双方保留 / CAS / alias 观察期 / Mnemon receipt 文化）与
+Admin UI 治理诊断两份文档已在 2026-11-25 文档重整中删除（结论已并入 `docs/design/admin-console-ia.md`）。
 
-## 112 本地构建预览（预研完成，方案见 docs/preview-build-on-112.md）
+## 112 本地构建预览（预研完成；该方案文档已删除，构建现走 Gitea CI + NAS 部署）
 - 112 具备直建能力：docker 29.5.2 + buildx 0.34.1 + ghcr 通 + latest-cpu(=v0.17.0)已缓存，磁盘余14G
 - 流程：ui2 回报抽验后 → git archive 工作区 rsync 到 112 /srv/dsh-preview → docker build Dockerfile.app（FROM 缓存 base）→ preview 容器绑 18080（独立数据卷+独立KEY）→ seed 灌 223 条 → 浏览器看 v3
 - 正式发版仍走 GitHub CI（分层缓存+smoke 门禁不变）；112 直建只做预览

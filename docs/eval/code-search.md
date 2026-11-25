@@ -45,7 +45,7 @@ python scripts/eval-search-quality.py \
 ## 3. 怎么读这些数字
 
 1. **rerank 对「纯向量」是净收益**：R@1 +17pt（28.3→45.0）、R@5 +15pt，MRR 0.394→0.566。
-   ⚠️ 但见 `analysis-server-fts.md`：**加了 FTS/RRF 之后 rerank 变成负收益**（R@1 71.7% → 48.3%），
+   ⚠️ 但见 `docs/design-server-fts.md`：**加了 FTS/RRF 之后 rerank 变成负收益**（R@1 71.7% → 48.3%），
    因为交叉编码器把整块源码当自然语言段落打分。默认参数应关 rerank，除非改成片段级输入。
    它就是"把已召回的候选排对"——注意纯向量 k=50 的 R@50 83.3% 与 rerank 后的 R@10 83.3% 相等，
    说明**找到的都排进了前 10**，没有丢召回。

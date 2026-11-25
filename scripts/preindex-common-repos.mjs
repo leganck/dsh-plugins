@@ -460,7 +460,7 @@ function renderTable(report) {
   }
   if (counts.indexed === 0) {
     out.push('', '提示：这批仓库一个可用的库都没有。索引在 ~/.dsh/code-index/<仓库名>-<hash8>/index.db，'
-      + '删除/迁移过仓库后旧库会留下空壳，见 docs/report-empty-indexes.md。')
+      + '删除/迁移过仓库后旧库会留下空壳，用 mode=full 重建即可。')
   }
   return out.join('\n')
 }
