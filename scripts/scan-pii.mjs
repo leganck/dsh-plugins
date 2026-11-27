@@ -87,7 +87,7 @@ const RULES = [
     id: 'personal-name',
     label: '个人姓名/账号',
     // 名字用拼接构造：规则文件自身不命中，也不会被批量替换污染
-    re: new RegExp('\b(?:' + ['legan' + 'ck', 'laili' + 'qiang', 'an' + 'cong'].join('|') + ')\b|安聪', 'g'),
+    re: new RegExp('\\b(?:' + ['legan' + 'ck', 'laili' + 'qiang', 'an' + 'cong'].join('|') + ')\\b|安聪', 'g'),
     why: '换成 dsh-plugins contributors / <user>',
   },
   {
