@@ -15,6 +15,22 @@
 > 不连服务端时用 `vectors: off` 做纯关键词检索（本地 FTS5，零模型）。
 > 远端不可用会自动退化 + 60 秒冷却后重试，不需要重启。
 
+## 提交前检查（必看）
+
+仓库不再公开，且**历史已用 filter-repo 重写过**（旧 commit hash 全部作废）。提交前有两道门禁：
+
+```bash
+node scripts/scan-pii.mjs            # 工作区：内网 IP / 本机用户路径 / 真实邮箱 / 内部域名 / 工单号 / 密钥 / 个人姓名
+node scripts/scan-pii-history.mjs    # 历史：扫全部 blob，确认没有旧版本残留
+```
+
+- `.githooks/pre-commit` 已挂 `scan-pii --staged`：暂存区命中就拦（`git commit --no-verify` 可跳过，不建议）
+- Gitea CI：`.gitea/workflows/pii-scan.yml` 在 push / PR 上跑同一个脚本
+- 豁免写 `.piiignore`，**paths 必须写理由**
+- 占位符约定：`<nas-ip>` / `<lan-ip>` / `<user>` / `<host>` / `<git-host>` / `DEMO-123`
+
+> 内部材料（`_team/`、真实会话派生的评测数据）不入库，只在本地保留，见 `.gitignore`。
+
 ## 规划
 
 - [code-index 与 Cursor 对齐计划](docs/archive/code-index-cursor-alignment-plan.md)（已实施并发布 0.12.2）
