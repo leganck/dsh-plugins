@@ -1,0 +1,8 @@
+{
+  "_comment": "扫描豁免。paths 请写理由；能改就改，别拿豁免当习惯。",
+  "paths": [
+    "scripts/scan-pii.mjs",
+    ".piiignore"
+  ],
+  "patterns": []
+}

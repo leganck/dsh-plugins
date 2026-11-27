@@ -1,0 +1,18 @@
+name: pii-scan
+
+# 为什么单独一个 workflow：gitleaks 只认密钥；内网 IP、本机用户路径、
+# 内部域名、工单号、真实邮箱它一概不报 —— 这些恰恰是本仓库最容易带出去的东西。
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  scan-pii:
+    name: scan-pii
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: 扫描个人信息 / 内网地址 / 业务指纹
+        run: node scripts/scan-pii.mjs

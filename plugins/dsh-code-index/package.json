@@ -89,15 +89,15 @@
     "test:remote": "node test-remote.mjs",
     "release": "node build-release.mjs"
   },
-  "author": "dsh-plugins",
+  "author": "dsh-plugins contributors",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dsh-plugins/dsh-plugins.git",
+    "url": "git+https://<git-host>/<org>/dsh-plugins.git",
     "directory": "plugins/dsh-code-index"
   },
-  "homepage": "https://github.com/dsh-plugins/dsh-plugins/tree/main/plugins/dsh-code-index",
+  "homepage": "https://<git-host>/<org>/dsh-plugins/tree/main/plugins/dsh-code-index",
   "bugs": {
-    "url": "https://github.com/dsh-plugins/dsh-plugins/issues"
+    "url": "https://<git-host>/<org>/dsh-plugins/issues"
   },
   "keywords": [
     "dsh",

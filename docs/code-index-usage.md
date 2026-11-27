@@ -19,7 +19,7 @@
 | 看某个仓的覆盖与新鲜度 | `code_index_status path=D:\Code\smartpos\erp\smartpos-erp-pos` |
 
 没建库时 `code_search` / `code_map` / `code_graph` 都会返回「该目录还没有索引」——**不是工具坏了，是没库**。
-索引库落在 `<user-home>\.dsh\code-index\<仓库名>-<路径sha1前8位>\index.db`，按仓库隔离，不进 git。
+索引库落在 `C:\Users\<user>\.dsh\code-index\<仓库名>-<路径sha1前8位>\index.db`，按仓库隔离，不进 git。
 
 ---
 
@@ -42,7 +42,7 @@
 
 ## 3. `path` 显式点名约定
 
-**为什么必须传**：工具允许访问的根 = 工作区根（`<user-home>\.dsh\profiles\desktop`）+ 会话 cwd。
+**为什么必须传**：工具允许访问的根 = 工作区根（`C:\Users\<user>\.dsh\profiles\desktop`）+ 会话 cwd。
 业务会话的 cwd 常是 `D:\work\bug-analysis`（**不是 git 仓库、也不含业务代码**）。不传 `path` 时工具就落到 cwd 上 →
 在一个文档目录里检索，命中全是工单 md/json，还会顺手在该目录建出一个空库。
 

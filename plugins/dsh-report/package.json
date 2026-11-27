@@ -83,8 +83,8 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dsh-plugins/dsh-plugins.git",
+    "url": "git+https://<git-host>/<org>/dsh-plugins.git",
     "directory": "plugins/dsh-report"
   },
-  "homepage": "https://github.com/dsh-plugins/dsh-plugins/tree/main/plugins/dsh-report"
+  "homepage": "https://<git-host>/<org>/dsh-plugins/tree/main/plugins/dsh-report"
 }

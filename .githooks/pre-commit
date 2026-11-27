@@ -65,3 +65,13 @@ EOF
   exit 1
 fi
 exit 0
+
+# ── 个人信息 / 内网地址 / 工单号 / 真实邮箱（gitleaks 不覆盖这些）──
+if command -v node >/dev/null 2>&1 && [ -f scripts/scan-pii.mjs ]; then
+  if ! node scripts/scan-pii.mjs --staged; then
+    echo
+    echo "提交被拦：暂存区里有不该公开的内容（见上）。"
+    echo "改占位符后重新 add；确认可接受时用 git commit --no-verify 跳过。"
+    exit 1
+  fi
+fi

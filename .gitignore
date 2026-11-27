@@ -21,3 +21,19 @@ __pycache__/
 *.pyc
 *.db-wal
 *.db-shm
+
+# ── 内部材料：真实会话派生 / 内部协作看板，只在本地保留，不进仓库 ──
+_team/
+server/exp-pipeline/experiences-v2-session-*
+server/exp-pipeline/e2e_demo.md
+server/exp-pipeline/eval/materials*.json
+server/exp-pipeline/eval/raw/
+server/exp-pipeline/eval/plan.json
+server/exp-pipeline/eval/compare_rules.json
+server/exp-pipeline/eval/metrics.json
+server/exp-pipeline/eval/score.json
+server/exp-pipeline/eval/judge.json
+server/exp-pipeline/eval/rule_baseline.json
+
+# 本地构建产物
+out/

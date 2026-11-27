@@ -24,7 +24,7 @@ on:
         type: boolean
         default: true
       package:
-        description: '包名（ghcr.io/dsh-plugins/<package>）'
+        description: '包名（ghcr.io/${{ github.repository_owner }}/<package>）'
         default: 'dsh-embed'
 
 permissions:

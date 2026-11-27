@@ -1,8 +1,8 @@
 {
   "format": 1,
   "title": {
-    "en": "dsh-plugins DSH plugins",
-    "zh": "dsh-plugins 的 DSH 插件"
+    "en": "DSH plugins",
+    "zh": "DSH 插件集"
   },
   "description": {
     "en": "Local-first DSH bundles: repository retrieval, verbatim session archive, multi-root workspace.",
@@ -113,10 +113,10 @@
         "zh": "代码库检索：本地 SQLite FTS5/BM25 关键词检索 + 可选远端语义检索/重排，含 AST 切块、目录地图与变更追踪。"
       },
       "icon": "../plugins/dsh-code-index/icon.svg",
-      "author": "dsh-plugins",
-      "homepage": "https://github.com/dsh-plugins/dsh-plugins/tree/main/plugins/dsh-code-index",
+      "author": "dsh-plugins contributors",
+      "homepage": "https://<git-host>/<org>/dsh-plugins/tree/main/plugins/dsh-code-index",
       "repository": {
-        "url": "https://github.com/dsh-plugins/dsh-plugins",
+        "url": "https://<git-host>/<org>/dsh-plugins",
         "directory": "plugins/dsh-code-index"
       },
       "metadata": {
@@ -148,7 +148,7 @@
           "publishTimestamp": 1795161915,
           "source": {
             "type": "git",
-            "url": "https://github.com/dsh-plugins/dsh-plugins.git",
+            "url": "https://<git-host>/<org>/dsh-plugins",
             "commit": "6b2e9e0a70fb0c3ef3532741acea4b61e218c377",
             "path": "plugins/dsh-code-index"
           },
@@ -169,10 +169,10 @@
         "zh": "每次压缩把被折叠的逐字轮次写成可 grep 的段落文件，维护索引并注入指针，让早期工具输出在长会话里仍可检索。"
       },
       "icon": "../plugins/dsh-memory-archive/icon.svg",
-      "author": "dsh-plugins",
-      "homepage": "https://github.com/dsh-plugins/dsh-plugins/tree/main/plugins/dsh-memory-archive",
+      "author": "dsh-plugins contributors",
+      "homepage": "https://<git-host>/<org>/dsh-plugins/tree/main/plugins/dsh-memory-archive",
       "repository": {
-        "url": "https://github.com/dsh-plugins/dsh-plugins",
+        "url": "https://<git-host>/<org>/dsh-plugins",
         "directory": "plugins/dsh-memory-archive"
       },
       "metadata": {
@@ -201,7 +201,7 @@
           "publishTimestamp": 1795181084,
           "source": {
             "type": "git",
-            "url": "https://github.com/dsh-plugins/dsh-plugins.git",
+            "url": "https://<git-host>/<org>/dsh-plugins",
             "commit": "442da6812aa7157448cd6b2044f2d24117f3b073",
             "path": "plugins/dsh-memory-archive"
           }
@@ -219,9 +219,9 @@
         "en": "GitLab commit sync, deterministic stats (contribution wall, commit log, repo tree), AI report generation/rewrite, author-alias inference; reports page, stats page and a settings section."
       },
       "icon": "../plugins/dsh-report/icon.svg",
-      "homepage": "https://github.com/dsh-plugins/dsh-plugins/tree/main/plugins/dsh-report",
+      "homepage": "https://<git-host>/<org>/dsh-plugins/tree/main/plugins/dsh-report",
       "repository": {
-        "url": "https://github.com/dsh-plugins/dsh-plugins",
+        "url": "https://<git-host>/<org>/dsh-plugins",
         "directory": "plugins/dsh-report"
       },
       "metadata": {
@@ -243,7 +243,7 @@
           "publishTimestamp": 1794189997,
           "source": {
             "type": "git",
-            "url": "https://github.com/dsh-plugins/dsh-plugins.git",
+            "url": "https://<git-host>/<org>/dsh-plugins",
             "commit": "478b60acca51be2bb2a86b18526fb026ca5164fd",
             "path": "plugins/dsh-report"
           },
@@ -264,10 +264,10 @@
         "en": "Run a script in the background and wake the session when a stdout line matches."
       },
       "icon": "../plugins/dsh-wake/icon.svg",
-      "author": "dsh-plugins",
-      "homepage": "https://github.com/dsh-plugins/dsh-plugins/tree/main/plugins/dsh-wake",
+      "author": "dsh-plugins contributors",
+      "homepage": "https://<git-host>/<org>/dsh-plugins/tree/main/plugins/dsh-wake",
       "repository": {
-        "url": "https://github.com/dsh-plugins/dsh-plugins",
+        "url": "https://<git-host>/<org>/dsh-plugins",
         "directory": "plugins/dsh-wake"
       },
       "metadata": {
@@ -284,7 +284,7 @@
           "publishTimestamp": 1794972736,
           "source": {
             "type": "git",
-            "url": "https://github.com/dsh-plugins/dsh-plugins.git",
+            "url": "https://<git-host>/<org>/dsh-plugins",
             "commit": "7191c9b4748f999998196544c3b4aa3e8f7927e9",
             "path": "plugins/dsh-wake"
           }
