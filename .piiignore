@@ -1,8 +1,9 @@
 {
-  "_comment": "扫描豁免。paths 请写理由；能改就改，别拿豁免当习惯。",
+  "_comment": "扫描豁免：扫描器自身包含规则字面量，需豁免（仅这两个文件）。",
   "paths": [
-    "scripts/scan-pii.mjs",
-    ".piiignore"
+    ".piiignore",
+    "scripts/scan-pii-history.mjs",
+    "scripts/scan-pii.mjs"
   ],
   "patterns": []
 }
