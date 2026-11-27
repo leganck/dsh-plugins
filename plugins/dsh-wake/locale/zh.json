@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "会话唤醒",
-    "description": "后台跑脚本，stdout 打出一行标记后唤醒发起会话。"
+    "description": "等一个条件（HTTP/容器/文件/命令）或后台脚本打出标记行后唤醒会话；建议先用 wait_until。"
   }
 }

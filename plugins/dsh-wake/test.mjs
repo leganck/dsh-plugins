@@ -6,10 +6,13 @@ import {
   BUSY_HOLD_MS,
   COALESCE_MS,
   POLL_MS,
+  buildShellArgv,
   buildWakeText,
   compilePattern,
   createWakeHost,
   matchLine,
+  normalizeProbeSpec,
+  parseDockerState,
   stripTerminalControls,
 } from './index.js'
 
@@ -103,6 +106,8 @@ function harness(options = {}) {
     now: clock.now,
     schedule: clock.schedule,
     clearSchedule: clock.clearSchedule,
+    http: options.http,
+    readFile: options.readFile,
   })
   return { clock, spawned, prompts, host, state }
 }
@@ -368,3 +373,182 @@ test('后台任务被面板终止时结算为 killed', async () => {
   assert.match(outcome.detail, /cancelled by the user/)
 })
 
+// ---------------------------------------------------------------- wait_until
+
+const tick = async () => {
+  for (let i = 0; i < 6; i += 1) await new Promise((resolve) => setImmediate(resolve))
+}
+
+test('wait_until 只接受一个条件，给多个或给错直接报错', () => {
+  assert.throws(() => normalizeProbeSpec({}), /需要一个条件/)
+  assert.throws(() => normalizeProbeSpec({ url: 'http://x', command: 'true' }), /只能给一个/)
+  assert.throws(() => normalizeProbeSpec({ url: 'ftp://x' }), /http/)
+  assert.throws(() => normalizeProbeSpec({ file: 'rel/done' }), /绝对路径/)
+  assert.throws(() => normalizeProbeSpec({ dockerContainer: 'c', until: 'nope' }), /until/)
+})
+
+test('docker inspect 输出按 | 切分', () => {
+  assert.deepEqual(parseDockerState('true|2026-11-24T08:00:00Z|healthy'), {
+    running: true, startedAt: '2026-11-24T08:00:00Z', health: 'healthy',
+  })
+  assert.deepEqual(parseDockerState('false|2026-11-24T08:00:00Z|'), {
+    running: false, startedAt: '2026-11-24T08:00:00Z', health: '',
+  })
+  assert.equal(parseDockerState(''), null)
+})
+
+test('command 走 shell（Windows 用 bash，其余 /bin/sh）', () => {
+  const argv = buildShellArgv('echo DSH_WAKE: hi')
+  assert.equal(argv.at(-1), 'echo DSH_WAKE: hi')
+  assert.ok(argv[0] === 'bash' || argv[0] === '/bin/sh')
+})
+
+test('wait_until url：第 2 次探测成功就只唤醒一次', async () => {
+  let calls = 0
+  const { clock, prompts, host } = harness({
+    http: async () => {
+      calls += 1
+      return { status: calls < 2 ? 500 : 200, text: async () => 'ok' }
+    },
+  })
+  const run = host.startPoll({ sessionId: 's1', url: 'http://x/health', intervalSec: 5, timeoutSec: 60, label: '等健康' })
+  assert.equal(run.kind, 'poll')
+  await clock.advance(0)
+  await tick()
+  assert.equal(calls, 1)
+  await clock.advance(5000)
+  await tick()
+  await clock.advance(COALESCE_MS)
+  assert.equal(calls, 2)
+  assert.equal(prompts.length, 1)
+  assert.match(prompts[0].content[0].text, /条件已满足：HTTP 200/)
+  assert.equal(host.status({ sessionId: 's1' })[0].status, 'matched')
+  assert.equal(host.status({ sessionId: 's1' })[0].probe.probes, 2)
+})
+
+test('wait_until url 带 expectBody：状态码对但正文不匹配不算满足', async () => {
+  const { clock, prompts, host } = harness({
+    http: async () => ({ status: 200, text: async () => 'not ready' }),
+  })
+  host.startPoll({ sessionId: 's1', url: 'http://x', expectBody: '"ready":true', intervalSec: 1, timeoutSec: 3 })
+  await clock.advance(0)
+  await tick()
+  await clock.advance(1000)
+  await tick()
+  assert.equal(prompts.length, 0)
+  assert.match(host.status({ sessionId: 's1' })[0].probe.lastProbe, /未匹配/)
+})
+
+test('wait_until 超时也唤醒，并且状态是 timeout', async () => {
+  const { clock, prompts, host } = harness({ http: async () => ({ status: 503, text: async () => '' }) })
+  host.startPoll({ sessionId: 's1', url: 'http://x', intervalSec: 10, timeoutSec: 20, label: '等接口' })
+  await clock.advance(0)
+  await tick()
+  await clock.advance(20_000)
+  await tick()
+  await clock.advance(COALESCE_MS)
+  assert.equal(prompts.length, 1, '超时必须唤醒，不能静默挂着')
+  assert.match(prompts[0].content[0].text, /等待超时/)
+  assert.match(prompts[0].content[0].text, /HTTP 503/)
+  assert.equal(host.status({ sessionId: 's1' })[0].status, 'timeout')
+})
+
+test('wait_until command：退出码 0 即满足', async () => {
+  const { clock, spawned, prompts, host } = harness()
+  host.startPoll({ sessionId: 's1', command: 'test -f /tmp/done', intervalSec: 5, timeoutSec: 60, label: '等文件' })
+  await clock.advance(0)
+  await tick()
+  assert.equal(spawned.length, 1)
+  assert.equal(spawned[0].spec.argv.at(-1), 'test -f /tmp/done')
+  spawned[0].proc.exit({ exitCode: 0 })
+  await tick()
+  await clock.advance(COALESCE_MS)
+  assert.equal(prompts.length, 1)
+  assert.match(prompts[0].content[0].text, /条件已满足/)
+})
+
+test('wait_until docker startedAtChanges：先取基线，重启后才满足', async () => {
+  const { clock, spawned, prompts, host } = harness()
+  host.startPoll({ sessionId: 's1', dockerContainer: 'dsh-embed', until: 'startedAtChanges', intervalSec: 5, timeoutSec: 60 })
+  await clock.advance(0)
+  await tick()
+  spawned[0].proc.push('stdout', 'true|2026-11-24T08:00:00Z|')
+  spawned[0].proc.exit({ exitCode: 0 })
+  await tick()
+  assert.equal(prompts.length, 0, '第一次只记基线')
+  assert.match(host.status({ sessionId: 's1' })[0].probe.lastProbe, /基线/)
+  await clock.advance(5000)
+  await tick()
+  spawned[1].proc.push('stdout', 'true|2026-11-24T09:30:00Z|')
+  spawned[1].proc.exit({ exitCode: 0 })
+  await tick()
+  await clock.advance(COALESCE_MS)
+  assert.equal(prompts.length, 1)
+  assert.match(prompts[0].content[0].text, /已重启/)
+})
+
+test('wake_stop 能停掉轮询任务并结算', async () => {
+  const { clock, prompts, host } = harness({ http: async () => ({ status: 500, text: async () => '' }) })
+  const run = host.startPoll({ sessionId: 's1', url: 'http://x', intervalSec: 30, timeoutSec: 300 })
+  host.stop({ sessionId: 's1', runId: run.id })
+  await clock.advance(60_000)
+  assert.equal(prompts.length, 0)
+  assert.equal(host.status({ sessionId: 's1' })[0].status, 'stopped')
+})
+
+// ------------------------------------------------- wake_run 的 command / timeout
+
+test('wake_run 支持 command（走 shell）', () => {
+  const { spawned, host } = harness()
+  host.start({ sessionId: 's1', command: 'echo DSH_WAKE: hi', label: '等 CI' })
+  assert.equal(spawned[0].spec.argv.at(-1), 'echo DSH_WAKE: hi')
+  assert.equal(spawned[0].spec.argv.length, 3)
+})
+
+test('wake_run 同时给 argv 和 command 报错', () => {
+  const { host } = harness()
+  assert.throws(() => host.start({ sessionId: 's1', argv: ['true'], command: 'true' }), /只能给一个/)
+})
+
+test('wake_run 超时会终止脚本并唤醒一次', async () => {
+  const { clock, spawned, prompts, host } = harness()
+  host.start({ sessionId: 's1', argv: ['node', 'watch.mjs'], label: '等构建', timeoutSec: 10 })
+  await clock.advance(10_000)
+  await clock.advance(COALESCE_MS)
+  assert.equal(prompts.length, 1)
+  assert.match(prompts[0].content[0].text, /等待超过 10 秒/)
+  assert.equal(spawned[0].proc.terminated, true)
+  // 终止后进程退出，不再补发第二条
+  spawned[0].proc.exit({ exitCode: null, signal: 'SIGTERM' })
+  await tick()
+  await clock.advance(COALESCE_MS)
+  assert.equal(prompts.length, 1)
+  assert.equal(host.status({ sessionId: 's1' })[0].status, 'stopped')
+})
+
+test('docker 条件给了 dockerHost 就走 ssh', () => {
+  const spec = normalizeProbeSpec({ dockerContainer: 'dsh-embed', dockerHost: 'user@nas', until: 'healthy' })
+  assert.deepEqual(spec.argv.slice(0, 4), ['ssh', '-o', 'BatchMode=yes', 'user@nas'])
+  assert.match(spec.argv[4], /^docker inspect --format '.*\|.*' dsh-embed$/)
+  assert.equal(spec.dockerHost, 'user@nas')
+  assert.match(spec.title, /user@nas/)
+  const local = normalizeProbeSpec({ dockerContainer: 'x' })
+  assert.equal(local.argv[0], 'docker')
+  assert.equal(local.dockerHost, null)
+})
+
+test('docker 探测：本机没有 docker 时给出可执行提示', async () => {
+  const { clock, spawned, prompts, host } = harness()
+  host.startPoll({ sessionId: 's1', dockerContainer: 'magpie', intervalSec: 1, timeoutSec: 5 })
+  await clock.advance(0)
+  await tick()
+  spawned[0].proc.push('stderr', 'failed to connect to the docker API at npipe:////./pipe/docker_engine')
+  spawned[0].proc.exit({ exitCode: 1 })
+  await tick()
+  const last = host.status({ sessionId: 's1' })[0].probe.lastProbe
+  assert.match(last, /dockerHost/)
+  await clock.advance(5_000)
+  await tick()
+  await clock.advance(COALESCE_MS)
+  assert.equal(prompts.length, 1, '超时仍要唤醒')
+})

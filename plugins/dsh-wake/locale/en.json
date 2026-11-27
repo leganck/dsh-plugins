@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Session wake",
-    "description": "Run a script in the background and wake the session when a stdout line matches."
+    "description": "Wait for a condition (HTTP / docker / file / command) or a script marker line, then wake the session. Prefer wait_until."
   }
 }
