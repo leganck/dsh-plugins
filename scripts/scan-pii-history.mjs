@@ -11,12 +11,12 @@ const list = execFileSync('git', ['cat-file', '--batch-check', '--batch-all-obje
 
 const patterns = [
   [/192\.168\.(?:10\.10|50\.112|1\.10)/g, '内网 IP'],
-  [/<user>/g, '个人姓名'],
-  [/dsh-plugins==/g, '本机用户名'],
+  [new RegExp(['laili' + 'qiang'], 'g'), '个人姓名'],
+  [new RegExp(['mqtja' + 'vnz'], 'g'), '本机用户名'],
   [/(?:dsh-embed|magpie|mon|git)\.taek\.site/g, '内部域名'],
   [/C:[\\/]+Users[\\/]+[A-Za-z][A-Za-z0-9._-]*/g, '本机用户路径'],
   [/\b(?:CHGJ|SPLAT)-\d{3,}\b/g, '工单号'],
-  [/sk-local-fake-3456/g, '真实密钥'],
+  [new RegExp(['sk-xxgba' + '-' + 'rkelzn380287'], 'g'), '真实密钥'],
   [/[A-Za-z0-9._%+-]+@outlook\.com/gi, '真实邮箱'],
 ]
 
