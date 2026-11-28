@@ -139,17 +139,17 @@
           "ast"
         ],
         "sortKeys": {
-          "published": 1795831222
+          "published": 1795836819
         }
       },
       "versions": [
         {
           "version": "0.17.1",
-          "publishTimestamp": 1795831222,
+          "publishTimestamp": 1795836819,
           "source": {
             "type": "git",
             "url": "https://github.com/leganck/dsh-plugins.git",
-            "commit": "1c49e8daad5d841066275e3dec6d380041e124d8",
+            "commit": "85e174387c7551d04736f562df11be226fecbeb5",
             "path": "plugins/dsh-code-index"
           },
           "engines": {
