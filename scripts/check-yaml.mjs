@@ -29,8 +29,11 @@ function collect(dir, out = []) {
 
 const files = collect(path.join(ROOT, 'plugins'))
 files.push(...collect(path.join(ROOT, '.github')))
-// 服务端的 compose / CI 工作流同样没人加载，写坏了要到部署时才炸
-files.push(...collect(path.join(ROOT, 'server')))
+// 服务端的 compose 在服务端仓库里检查，本仓不再有 server/ 目录
+for (const extra of ['server', '.gitea']) {
+  const dir = path.join(ROOT, extra)
+  if (fs.existsSync(dir)) files.push(...collect(dir))
+}
 if (files.length === 0) {
   console.error('✗ 没找到任何 YAML（plugins/**/cordis.patch.yml、.github/workflows/*.yml）')
   process.exit(1)
