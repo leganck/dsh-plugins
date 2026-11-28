@@ -55,7 +55,7 @@ plugin_manager(action: "install_bundle", target: "<repo>/plugins/dsh-memory-arch
 ### 经验抽取接线
 
 每次压缩**落盘完成之后**，插件可以把这个段的 `summary` + 被 shadow 的原文交给经验管道
-（`server/storage-hub` 的 `/v1/exp/extract`），由它抽成可复用的团队经验（黑话 / 索引 / 逻辑三镜头）。
+（索引服务的 `POST /v1/exp/extract`，契约见 [docs/index-protocol.md](../../docs/index-protocol.md)），由它抽成可复用的团队经验（黑话 / 索引 / 逻辑三镜头）。
 
 **默认关闭**，需要显式打开：
 

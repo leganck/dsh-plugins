@@ -21,7 +21,7 @@
 ```bash
 export EVAL_KEY=<索引 Key>
 python scripts/eval-search-quality.py \
-  --db ~/.dsh/code-index/smartpos-crm-order-*/index.db \
+  --db ~/.dsh/code-index/your-repo-*/index.db \
   --namespace '<ns>' --n 60 --k 10 --cand 30
 ```
 

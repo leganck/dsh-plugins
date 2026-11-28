@@ -298,7 +298,7 @@ Host 侧实现：创建/复用 DSH 会话（`ctx.sessionController.create` + `pr
 
 ### 7.1 组件契约（DSH 框架集成）
 
-插件不再自绘全屏窗口，按 DSH 插槽集成（与 `smartpos-delivery` 一致）：
+插件不再自绘全屏窗口，按 DSH 插槽集成（与其它已接入的插件一致）：
 
 | 插槽 | 注册 | 组件 | 职责 |
 |---|---|---|---|

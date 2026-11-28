@@ -90,7 +90,7 @@
 
 | 验收点 | 证据 | 状态 |
 |---|---|---|
-| 真实 GitLab 连接 | `/gitlab/connections` → `https://process.smartpos.top/git1`，用户 `<user>`，hasToken=true | ✅ |
+| 真实 GitLab 连接 | `/gitlab/connections` → `https://gitlab.example.com/git`，用户 `<user>`，hasToken=true | ✅ |
 | 真实同步（窗口 1） | 36 仓库 2026-11-02~11-08 → succeeded，137 提交 | ✅ |
 | 真实同步（窗口 2） | 38 仓库 2025-11-02~2026-11-08 → succeeded，3,681 提交 / 0 错误 | ✅ |
 | 真实统计接口 | `/line-stats` 近 12 个月：3,861 提交 / 27 仓库 / 71 分支 / +2,396,442 −1,900,017 | ✅ |

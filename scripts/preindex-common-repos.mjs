@@ -7,7 +7,7 @@
  *   解决消费侧最常见的问题：会话 cwd 不是 git 仓库 → 没人知道该给 code_index 传哪个 path。
  *
  * 做什么
- *   1. 递归扫描 --root（默认 D:/Code/smartpos）下的所有 git 仓库：`.git` 是目录或文件（worktree）都算。
+ *   1. 递归扫描 --root（默认当前目录）下的所有 git 仓库：`.git` 是目录或文件（worktree）都算。
  *   2. 读每个仓库的当前分支（直接读 HEAD / worktree 的 gitdir，不调 git 命令）。
  *   3. 判断有没有可用索引：在索引库根下按插件同一算法定位 `<仓库名>-<路径sha1前8位>/index.db`，
  *      读 chunks 行数；找不到同名目录时退化为「前缀同名库」兜底。
@@ -20,7 +20,7 @@
  *   node scripts/preindex-common-repos.mjs --only erp-pos,pay   # 按仓库名过滤（精确名优先，否则子串）
  *   node scripts/preindex-common-repos.mjs --common            # 只看 8 个常用仓
  *   node scripts/preindex-common-repos.mjs --common --commands  # 只输出该建的 code_index 命令
- *   node scripts/preindex-common-repos.mjs --root D:/Code/smartpos --depth 5
+ *   node scripts/preindex-common-repos.mjs --root D:/Code/your-projects --depth 5
  *
  * 纪律
  *   - 只读：只读目录项与 index.db（readOnly 打开）；不建目录、不改文件、不联网、不调 DSH。
@@ -38,8 +38,8 @@ const require0 = createRequire(import.meta.url)
 
 /* ------------------------------------------------------------------ 常量 */
 
-/** 默认扫描根（只是默认值，可用 --root / PREINDEX_ROOT 覆盖；仓库清单永远靠扫，不硬编码） */
-const DEFAULT_ROOT = process.env.PREINDEX_ROOT || 'D:/Code/smartpos'
+/** 默认扫描根。可用 --root / PREINDEX_ROOT 覆盖；仓库清单靠扫描，不写死。 */
+const DEFAULT_ROOT = process.env.PREINDEX_ROOT || '.'
 
 /** 索引库根：插件 advanced.indexDirBase 的默认值 */
 const DEFAULT_INDEX_DIR =
@@ -53,19 +53,19 @@ const SKIP_DIRS = new Set([
 ])
 
 /**
- * 常用仓（按仓库**名**匹配，不含任何路径）。
- * 列表来自交付侧的常用仓清单；`want` 是清单里的叫法，`alias` 是实际目录名不一致时的兜底。
+ * 常用仓（按仓库名匹配，不含路径）。
+ * 不内置名单。需要时用环境变量 PREINDEX_COMMON，逗号分隔：
+ * `name` 或 `name:显示名` 或 `清单叫法=实际目录名:显示名`。
  */
-const COMMON_REPOS = [
-  { want: 'smartpos-erp-pos', label: 'ERP POS 主仓' },
-  { want: 'smartpos-crm-order', label: 'CRM 订单' },
-  { want: 'smartpos-crm-policy', label: 'CRM 政策' },
-  { want: 'smartpos-svc-pay', label: '支付服务' },
-  { want: 'smartpos-svc-center', label: '中心服务' },
-  { want: 'smartpos-erp-eai', label: 'ERP 接口' },
-  { want: 'smartpos-erp-chain', alias: 'smartpos-svc-erp-chain', label: 'ERP 链路' },
-  { want: 'smartpos-svc-saas-business', label: 'SaaS 业务' },
-]
+const COMMON_REPOS = (process.env.PREINDEX_COMMON || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean)
+  .map((item) => {
+    const [spec, label] = item.split(':')
+    const [want, alias] = spec.split('=')
+    return { want: want.trim(), alias: alias ? alias.trim() : undefined, label: (label || want).trim() }
+  })
 
 /* ------------------------------------------------------------------ 参数 */
 
@@ -169,7 +169,7 @@ function slugOf(repoRoot) {
  *
  * 兜底必须**严格**：目录名要正好是 `<仓库名>-<8位hex>`。
  * 只按前缀 `startsWith('<仓库名>-')` 会把派生仓的库认成本仓的库
- * （实测：smartpos-svc-saas-business 会错误认领 smartpos-svc-saas-business-5.0-xxxxxxxx）。
+ * （同名前缀加后缀的派生目录会被错误认领，例如 repo 认领 repo-5.0-xxxxxxxx）。
  * 多个同名候选一律不认，只列出来交给人确认。
  */
 function locateIndex(repoRoot, indexDirBase) {
@@ -476,7 +476,7 @@ function renderHelp() {
     'preindex-common-repos.mjs —— 扫出本机业务仓 + 索引覆盖情况 + 该跑的命令',
     '',
     '用法：',
-    '  node scripts/preindex-common-repos.mjs                     表格（默认扫 D:/Code/smartpos）',
+    '  node scripts/preindex-common-repos.mjs                     表格（默认扫当前目录）',
     '  node scripts/preindex-common-repos.mjs --json              机器可读 JSON（stdout 只有 JSON）',
     '  node scripts/preindex-common-repos.mjs --json --compact    单行 JSON',
     '  node scripts/preindex-common-repos.mjs --only erp-pos,pay  按仓库名过滤（精确名优先，否则子串）',
@@ -484,7 +484,7 @@ function renderHelp() {
     '  node scripts/preindex-common-repos.mjs --common --commands  只输出待建的 code_index 命令',
     '',
     '参数：',
-    '  --root <dir>       扫描根，默认 D:/Code/smartpos（也可用环境变量 PREINDEX_ROOT）',
+    '  --root <dir>       扫描根，默认当前目录（也可用环境变量 PREINDEX_ROOT）',
     '  --index-dir <dir>  索引库根，默认 ~/.dsh/code-index（也可用 DSH_CODE_INDEX_DIR）',
     '  --depth <n>        递归深度，默认 5',
     '  --only <a,b>       过滤：先按仓库名精确匹配，没有精确命中再按子串',
