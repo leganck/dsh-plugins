@@ -29,6 +29,9 @@ node scripts/scan-pii-history.mjs    # 历史：扫全部 blob，确认没有旧
 - 豁免写 `.piiignore`，**paths 必须写理由**
 - 占位符约定：`<nas-ip>` / `<lan-ip>` / `<user>` / `<host>` / `<git-host>` / `DEMO-123`
 
+- **提交身份也必须是通用值**：`git config --local user.name dsh-plugins && git config --local user.email dev@example.com`
+  —— 否则真名/真邮箱会写进每个 commit（pre-commit 会拦）。历史 356 个提交与 31 个标签已用 filter-repo 重写。
+
 > 内部材料（`_team/`、真实会话派生的评测数据）不入库，只在本地保留，见 `.gitignore`。
 
 ## 规划
