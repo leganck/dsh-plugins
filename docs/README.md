@@ -1,7 +1,7 @@
 # docs 索引
 
 本目录只放**仍然有效**的文档。已实施完的一次性文档、被取代的分析稿、过期截图都不留在这里
-（需要时从 git 历史取回）。最后整理：2026-11-25。
+（需要时从 git 历史取回）。最后整理：近期。
 
 ## 现行（改动代码前先看）
 
@@ -42,8 +42,14 @@ admin-llm-card.png   模型页·经验抽取配置卡
 ## 空索引库
 
 删/迁过仓库后旧库会留下 `chunks=0` 的空壳：`code_index_status path=…` 确认，再
-`code_index path=… mode=full` 重建。历史上那份一次性扫描报告已删除，成因就在这一段。
+`code_index path=… mode=full` 重建。历史上那份一次性扫描报告已归档，成因就在这一段。
 
 ## archive/
 
 已实施或已并入新规划的历史计划，保留供追溯、不再维护，见 [archive/README.md](archive/README.md)。
+
+- [design/storage-hub-internals.md](design/storage-hub-internals.md) —— 血统模型、快照作用域、冷启动复用、kNN 选型、性能坑
+- [design/review-service-notes.md](design/review-service-notes.md) —— review-service 实测记录
+- [design/repo-layout.md](design/repo-layout.md) —— 仓库为什么这么分
+- [ops/local-pitfalls.md](ops/local-pitfalls.md) —— 本机环境的坑（安装/生效时机/构建缓存）
+- [ops/distribution.md](ops/distribution.md) —— 镜像变体、GHCR 发布、三种安装方式

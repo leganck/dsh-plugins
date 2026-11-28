@@ -1,0 +1,20 @@
+name: docs-check
+
+# README 一度被当成唯一文档位（README + 设计文档 + 变更日志 + 验证报告），越写越长。
+# 这个 workflow 让「一个文件对一个读者负责」变成可执行的规则。
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  readme:
+    name: readme-structure
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: README 结构 / 行数预算 / 失效外链
+        run: node scripts/check-readme.mjs
+      - name: docs 相对链接
+        run: python3 scripts/check-docs-links.py

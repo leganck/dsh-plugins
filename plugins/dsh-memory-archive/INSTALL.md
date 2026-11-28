@@ -26,7 +26,7 @@
 在 DSH 里打开 **Plugins → Discover → 添加源**，填：
 
 ```text
-https://raw.githubusercontent.com/dsh-plugins/dsh-plugins/main/market/index.json
+https://<git-host>/<org>/dsh-plugins/raw/branch/main/market/index.json
 ```
 
 然后安装 `dsh-memory-archive`。`market/index.json` 里的版本与 git commit 是**钉死**的，

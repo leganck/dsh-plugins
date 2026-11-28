@@ -1,10 +1,10 @@
-# 会话记忆归档（dsh-memory-archive）
+# dsh-memory-archive
 
-给 DSH 补上 Cursor 式「压缩归档 + 指针注入」：每次 compaction 把被压缩区间的**原始轮次**落成可 grep 的 Markdown，并在下一个 step 边界告诉模型「归档在哪、怎么查」。
+把会话原文落盘并按段归档，再把「值得记住的经验」交给服务端抽取入库。
 
-DSH 自带的 compaction 只把旧区间换成一条摘要；本插件补的是**可检索的落盘**和**模型知道去看**这两块。
+## 它解决什么
 
-## 产物
+### 产物
 
 ```text
 ~/.dsh/archive/<sessionId>/          # 默认；可配置
@@ -19,13 +19,11 @@ DSH 自带的 compaction 只把旧区间换成一条摘要；本插件补的是*
 
 ## 安装
 
-| 路径 | 适用 | 做法 |
-|---|---|---|
-| A. 插件源（推荐） | 能打开 Plugins → Discover | 添加源后装 `dsh-memory-archive`（market 里版本与 commit 钉死） |
-| B. `install_bundle` | 含被应用独占管理的 `desktop` | `target` 用 `release/*.tgz` 的**绝对路径**（目录会变成 `link:` 源码依赖） |
-| C. 离线兜底 | 不能装源、不能用 plugin_manager | `pwsh -File install.ps1 -Profile desktop`（`-DryRun` 预演，`-Uninstall` 回滚） |
+```text
+plugin_manager(action: "install_bundle", target: "<repo>/plugins/dsh-memory-archive/release/dsh-memory-archive-<ver>.tgz")
+```
 
-前提、卸载与排错见 **[INSTALL.md](./INSTALL.md)**。
+完整步骤：[INSTALL.md](INSTALL.md)
 
 ## 配置
 
@@ -52,7 +50,9 @@ DSH 自带的 compaction 只把旧区间换成一条摘要；本插件补的是*
 | `exp.maxVerbatimBytes` | `204800` | verbatim 上限（200KB），超出截断并 warn |
 | `exp.llmUrl` / `exp.llmKey` / `exp.llmModel` | `""` | `mode=client` 用的本机 OpenAI 兼容 LLM |
 
-## 经验抽取接线
+## 用法
+
+### 经验抽取接线
 
 每次压缩**落盘完成之后**，插件可以把这个段的 `summary` + 被 shadow 的原文交给经验管道
 （`server/storage-hub` 的 `/v1/exp/extract`），由它抽成可复用的团队经验（黑话 / 索引 / 逻辑三镜头）。
@@ -114,7 +114,7 @@ POST {exp.url}/v1/exp/import     # mode=client 用
 - `segment_no` 与磁盘上的段号一致（`segment_000.md` → `0`）。
 - `workflow` 由会话标题推导（没有标题用 cwd 的 basename），slug 化：`ERP Bug：订单/退款` → `erp-bug-订单-退款`。
 
-## 关键行为
+### 关键行为
 
 - **只服务同一会话**：按 `session.id` 找对应日志、按 `<sessionId>` 分目录；**不做跨会话记忆**。
 - **改配置热生效，改代码必须重启**（Host 插件，ESM 模块缓存）。
@@ -123,7 +123,16 @@ POST {exp.url}/v1/exp/import     # mode=client 用
 - 归档文件是生成物：**不要手改**；升级关键词提取器后跑 `tools/reindex.mjs` 重算索引。
 - 会话日志里已被 prune 且归档前就找不到的事件，只在 `evicted.jsonl` 记缺口，不假装归档成功。
 
-## 自测
+## 排障
+
+```text
+归档没生成      → 看 ~/.dsh/archive/_loaded.json（宿主 pid/版本）
+抽取一直 skipped → 服务端没配 LLM 或没启用（未配置时是 200+skipped，不是报错）
+```
+
+## 相关
+
+### 自测
 
 ```bash
 node test.mjs           # 归档本体（109 项）
@@ -131,7 +140,9 @@ node test-exp-hook.mjs  # 经验抽取接线（78 项，含超时/500/拒绝连�
 # 或一次跑完：npm test
 ```
 
-## 深入
+### 深入
 
 - [INSTALL.md](./INSTALL.md)：完整安装前提、卸载、故障处理。
 - [CHANGELOG.md](./CHANGELOG.md)：版本变更与踩过的坑。
+
+- 设计/评测文档：[docs/README.md](../../docs/README.md)

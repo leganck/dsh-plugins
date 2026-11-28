@@ -20,7 +20,7 @@ node market/build-index.mjs --check   # 只校验不写（可放进 CI）
 然后把 `market/index.json` 推上去，"源地址"就是它的 raw URL：
 
 ```
-https://raw.githubusercontent.com/dsh-plugins/dsh-plugins/main/market/index.json
+https://<git-host>/<org>/dsh-plugins/raw/branch/main/market/index.json
 ```
 
 在 DSH 里加：**Plugins → Discover → 添加源**，粘贴上面的 URL。
@@ -32,7 +32,7 @@ https://raw.githubusercontent.com/dsh-plugins/dsh-plugins/main/market/index.json
 - id: plugin-market
   config:
     indexes:
-      - "https://raw.githubusercontent.com/dsh-plugins/dsh-plugins/main/market/index.json"
+      - "https://<git-host>/<org>/dsh-plugins/raw/branch/main/market/index.json"
 ```
 
 ## 为什么用 git 源而不是 npm 源
@@ -73,7 +73,7 @@ git+https://github.com/dsh-plugins/dsh-plugins.git#<commit>&path:/plugins/dsh-co
 ```sh
 npm i -D '@deepseek-ai/dsh-plugin-market-index@0.2.1-rc.2'
 node -e "import('@deepseek-ai/dsh-plugin-market-index').then(m => { const fs=require('node:fs');
-  const idx = m.parseMarketIndex(JSON.parse(fs.readFileSync('market/index.json','utf8')), 'https://raw.githubusercontent.com/dsh-plugins/dsh-plugins/main/market/index.json');
+  const idx = m.parseMarketIndex(JSON.parse(fs.readFileSync('market/index.json','utf8')), 'https://<git-host>/<org>/dsh-plugins/raw/branch/main/market/index.json');
   console.log('ok', idx.plugins.length) })"
 ```
 

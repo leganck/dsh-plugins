@@ -1,17 +1,62 @@
-# 代码索引（dsh-code-index）
+# dsh-code-index
 
-给 DSH 加仓库级代码检索：本地 SQLite FTS5/BM25 关键词 + 可选远端语义向量（RRF 融合），AST 切块、目录地图、自动索引与变更追踪。索引落在 `~/.dsh/code-index/`，**不写进代码仓库**。
+让 Agent 能按语义在仓库里找代码：本地切片 + 本地 FTS +（可选）远端向量，换机器/换模型不用重建索引。
+
+## 它解决什么
 
 ## 安装
 
-| profile | 做法 |
-|---|---|
-| 普通 profile | 加插件源 `https://raw.githubusercontent.com/dsh-plugins/dsh-plugins/main/market/index.json`，装 `dsh-code-index` |
-| `desktop`（应用独占） | `plugin_manager(action: "install_bundle", target: "github:dsh-plugins/dsh-plugins#<commit>&path:plugins/dsh-code-index")` |
+```text
+plugin_manager(action: "install_bundle", target: "<repo>/plugins/dsh-code-index/release/dsh-code-index-<ver>.tgz")
+```
 
-装完**重启 DSH**（Host 插件，ESM 模块缓存不会热更新）。
+完整步骤（prereq、AST 依赖、验证）：[INSTALL.md](INSTALL.md)
 
-## 工具
+## 配置
+
+### 工作区边界
+
+允许索引的根 = DSH `workspaceRoot` + 会话 cwd。**工作区外的仓库显式传 `path` 即授权**（须是 git 仓库根），建过索引后记进注册表，之后任何会话直接可用。没有多根工作区文件，也不读 `.dshworkspace.json`。
+
+
+
+```yaml
+- id: code-index
+  name: "dsh-code-index"
+  config:
+    remote:
+      url: "http://<lan-ip>:18000"   # 向量服务：/embed + /v1/namespaces + /rerank
+      apiKey: null
+    vectors: "auto"      # auto（有 url 即远端）| remote | off（纯关键词）
+    rerank: "off"        # off | fast（top-10）| quality（top-20）
+    exclude: []          # 目录名或仓库相对路径前缀
+    advanced:
+      indexDirBase: "<user-home>/.dsh/code-index"
+      maxFileBytes: 2097152
+      chunking: { strategy: "auto" }        # auto | ast | heuristic | window
+      sync: { watch: true, debounceMs: 5000, maxDelayMs: 30000, reconcileMs: 300000 }
+      autoIndex: { enabled: true, delayMs: 8000, maxFiles: 20000, maxPerSession: 3, maxWatched: 20 }
+      graph: { enabled: true }              # 建库后自动重建符号图（expand / code_graph 依赖它）
+```
+
+完整键与默认值见 `index.js` 的 `Config` 与默认配置块。
+
+
+### 检索行为
+
+- **中文查询**：bge-base-zh 模型，中文可直接查；中英混合召回最好。
+- **混合排序**：FTS5 BM25 + 向量 kNN，RRF(k=20) 融合；远端不可用时自动退化为纯关键词。
+- **覆盖率闸门**：远端向量覆盖 < 20% 时**自动按纯关键词检索**并说明进度——低覆盖下的向量命中
+  实测基本是噪声，融合反而更差（`mode=vector` 显式要求时不拦）。
+- **文档降权**：`*.md`/`*.txt`/`*.rst` 默认乘 `advanced.docWeight`，防止 CHANGELOG、
+  技能文档靠词频挤占实现文件；`docWeight: 1` 关闭，`0` 排到最后（不删除结果）。
+- **rerank**：默认 `off`；服务端有重排模型时开 `fast`/`quality`，延迟会增加。
+- **`vectors: off`**：完全不连服务端，只用本地 FTS5，不需要任何模型。
+
+
+## 用法
+
+### 工具
 
 | 工具 | 作用 |
 |---|---|
@@ -30,7 +75,8 @@ code_graph({ path: "D:/Code/xxx", symbol: "insertPayBook", direction: "in" })
 code_map({ path: "D:/Code/xxx", depth: 2 })
 ```
 
-## 符号图（0.18+）
+
+### 符号图
 
 建库时从块正文按语法级规则抽符号（`symbols`）与**类型化边**（`edges`），建完库自动重建：
 
@@ -57,7 +103,8 @@ code_map({ path: "D:/Code/xxx", depth: 2 })
 关掉：`advanced.graph.enabled: false`（`expand`/`code_graph` 会不可用，建库更快）。
 图重建失败**只 warning**，不影响建库成功与检索。
 
-## 自动索引（0.16+）
+
+### 自动索引
 
 三条触发，互补：
 
@@ -72,45 +119,18 @@ worktree 会**归并到主仓**，不会为每个 worktree 各建一份；同时
 
 关掉：`advanced.autoIndex.enabled: false`（退回必须手动 `code_index`）。
 
-## 工作区边界
 
-允许索引的根 = DSH `workspaceRoot` + 会话 cwd。**工作区外的仓库显式传 `path` 即授权**（须是 git 仓库根），建过索引后记进注册表，之后任何会话直接可用。没有多根工作区文件，也不读 `.dshworkspace.json`。
+## 排障
 
-## 配置（最小）
-
-```yaml
-- id: code-index
-  name: "dsh-code-index"
-  config:
-    remote:
-      url: "http://<lan-ip>:18000"   # 向量服务：/embed + /v1/namespaces + /rerank
-      apiKey: null
-    vectors: "auto"      # auto（有 url 即远端）| remote | off（纯关键词）
-    rerank: "off"        # off | fast（top-10）| quality（top-20）
-    exclude: []          # 目录名或仓库相对路径前缀
-    advanced:
-      indexDirBase: "<user-home>/.dsh/code-index"
-      maxFileBytes: 2097152
-      chunking: { strategy: "auto" }        # auto | ast | heuristic | window
-      sync: { watch: true, debounceMs: 5000, maxDelayMs: 30000, reconcileMs: 300000 }
-      autoIndex: { enabled: true, delayMs: 8000, maxFiles: 20000, maxPerSession: 3, maxWatched: 20 }
-      graph: { enabled: true }              # 建库后自动重建符号图（expand / code_graph 依赖它）
+```text
+索引为空 / chunks=0       → code_index_status 看覆盖；mode=full 重建
+想用 AST 切块但没装解析器 → code_index_deps action=install group=parser（约 61 MB）
+换模型后旧向量检索不到   → 插件按 tag 判定，需要重新嵌入（覆盖率从 0 恢复）
 ```
 
-完整键与默认值见 `index.js` 的 `Config` 与默认配置块。
+## 相关
 
-## 检索行为
-
-- **中文查询**：bge-base-zh 模型，中文可直接查；中英混合召回最好。
-- **混合排序**：FTS5 BM25 + 向量 kNN，RRF(k=20) 融合；远端不可用时自动退化为纯关键词。
-- **覆盖率闸门**：远端向量覆盖 < 20% 时**自动按纯关键词检索**并说明进度——低覆盖下的向量命中
-  实测基本是噪声，融合反而更差（`mode=vector` 显式要求时不拦）。
-- **文档降权**：`*.md`/`*.txt`/`*.rst` 默认乘 `advanced.docWeight`（0.35），防止 CHANGELOG、
-  技能文档靠词频挤占实现文件；`docWeight: 1` 关闭，`0` 排到最后（不删除结果）。
-- **rerank**：默认 `off`；服务端有重排模型时开 `fast`/`quality`，延迟会增加。
-- **`vectors: off`**：完全不连服务端，只用本地 FTS5，不需要任何模型。
-
-## 测试
+### 测试
 
 ```bash
 node test-plugin.mjs          # 工具契约与端到端
@@ -121,7 +141,10 @@ node test-workspace-roots.mjs # 允许根推导
 node test-ignore.mjs && node test-auto-sync.mjs && node test-repo-id.mjs && node test-simhash.mjs
 ```
 
-## 深入
+
+### 深入
 
 - [COMPARISON-CURSOR.md](./COMPARISON-CURSOR.md)：与 Cursor 索引的逐层对比、实测数字、为什么不做 Merkle/simhash。
 - [INSTALL.md](./INSTALL.md)：安装前提、卸载与排错。
+
+- 设计/评测文档：[docs/README.md](../../docs/README.md)
