@@ -17,7 +17,7 @@
  *   对外 API / 配置 / DB 的 scope_kind 仍是 `worktree`，只有命名空间这一段缩写）。
  *
  * ## 硬约束
- * 1. **规则必须与服务端逐条一致**（`server/storage-hub/scope_format.json` 夹具两端都跑）：
+ * 1. **规则必须与服务端逐条一致**（`fixtures/scope_format.json`；服务端有同内容副本）：
  *    JS 与 Python 任何一边漂移，同一个分支就会在两个作用域里各存一份向量。
  * 2. **legacy 命名空间（不含 `#`）原样保留**，不做规范化 —— 旧库升级后 `scope_kind='legacy'`，
  *    客户端继续用原来的 `repo@fp` 就能找到它，零迁移步骤。
@@ -120,7 +120,7 @@ export function refToken(kind, ref) {
 /**
  * 把「索引根相对 git 顶层的子目录路径」归一成命名空间里用的形式。
  *
- * 规则与服务端 `index_store.normalize_root()` 逐条一致（同一份 scope_format.json 夹具验收）：
+ * 规则与服务端 `index_store.normalize_root()` 逐条一致（fixtures/scope_format.json 验收）：
  * - null/空/`.`/`/` → `''`（仓库根，不写 root 维度）；
  * - 反斜杠统一成 `/`，去掉空段与 `./`；
  * - 绝对路径（`/x`、`C:/x`）与 `..` 段 → 抛 `invalid-root`。

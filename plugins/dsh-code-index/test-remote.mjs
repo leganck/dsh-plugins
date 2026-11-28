@@ -176,12 +176,12 @@ console.log('\n[1] 地址解析')
 // 夹具是 JS 与 Python 两端共同的**唯一真相**：这里逐条跑，防止两边规则漂移。
 console.log('\n[2] 作用域命名规范（scope_format.json 夹具）')
 {
-  const fixturePath = fileURLToPath(new URL('../../server/storage-hub/scope_format.json', import.meta.url))
+  const fixturePath = fileURLToPath(new URL('./fixtures/scope_format.json', import.meta.url))
   let fixture = null
   try {
     fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'))
   } catch (e) {
-    check(`读取夹具 ${fixturePath}`, false, `本测试需要在 monorepo 里跑：${e.message}`)
+    check(`读取夹具 ${fixturePath}`, false, e.message)
   }
   if (fixture) {
     const badCanon = []
