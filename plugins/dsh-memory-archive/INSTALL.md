@@ -135,7 +135,7 @@ dsh plugin --profile <profile> add <本目录 | .tgz | git+https://github.com/le
 - 分发走三条路：**插件源**（推荐，`market/index.json` 钉 commit）、**GitHub Releases**
   （需要独立二进制时挂 tag，tag 形如 `memory-archive-vX.Y.Z`）、**本地构建**
   （`pnpm release` 或插件目录里的 `build-plugin-dist.ps1`）。
-- 仓库：<https://github.com/dsh-plugins/dsh-plugins>（插件位于 `plugins/dsh-memory-archive/`）。
+- 仓库：<https://github.com/leganck/dsh-plugins>（插件位于 `plugins/dsh-memory-archive/`）。
 
 ## 生效与验证
 

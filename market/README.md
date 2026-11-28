@@ -51,7 +51,7 @@ https://raw.githubusercontent.com/leganck/dsh-plugins/main/market/index.json
 DSH 会把它拼成 pnpm 规格交给安装器：
 
 ```
-git+https://github.com/dsh-plugins/dsh-plugins.git#<commit>&path:/plugins/dsh-code-index
+git+https://github.com/leganck/dsh-plugins.git#<commit>&path:/plugins/dsh-code-index
 ```
 
 也就是说：**用户装到的是那个 commit 里的那个目录**，与主分支后续改动无关 —— 发版就要重新生成索引
