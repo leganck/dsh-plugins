@@ -26,7 +26,7 @@
 在 DSH 里打开 **Plugins → Discover → 添加源**，填：
 
 ```text
-https://<git-host>/<org>/dsh-plugins/raw/branch/main/market/index.json
+https://raw.githubusercontent.com/leganck/dsh-plugins/main/market/index.json
 ```
 
 然后安装 `dsh-memory-archive`。`market/index.json` 里的版本与 git commit 是**钉死**的，
@@ -113,7 +113,7 @@ profile 目录必须已存在（先启动一次应用）。
 本包已是 bundle，所以可以：
 
 ```bash
-dsh plugin --profile <profile> add <本目录 | .tgz | git+https://github.com/dsh-plugins/dsh-plugins.git>
+dsh plugin --profile <profile> add <本目录 | .tgz | git+https://github.com/leganck/dsh-plugins.git>
 ```
 
 再把包名加进该 profile `package.json` 的 `dsh.profile.bundles`：
