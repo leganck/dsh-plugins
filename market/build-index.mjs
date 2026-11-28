@@ -24,8 +24,8 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = path.join(ROOT, 'market', 'index.json')
-const REPO_URL = 'https://github.com/dsh-plugins/dsh-plugins.git'
-const REPO_HTTP = 'https://github.com/dsh-plugins/dsh-plugins'
+const REPO_URL = 'https://github.com/leganck/dsh-plugins.git'
+const REPO_HTTP = 'https://github.com/leganck/dsh-plugins'
 
 const sh = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim()
 

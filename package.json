@@ -8,9 +8,9 @@
   "author": "dsh-plugins contributors",
   "repository": {
     "type": "git",
-    "url": "git+https://<git-host>/<org>/dsh-plugins.git"
+    "url": "git+https://github.com/leganck/dsh-plugins.git"
   },
-  "homepage": "https://<git-host>/<org>/dsh-plugins",
+  "homepage": "https://github.com/leganck/dsh-plugins",
   "keywords": [
     "dsh",
     "deepseek-harness",

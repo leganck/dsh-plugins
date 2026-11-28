@@ -98,7 +98,7 @@ emit('assistant/message', { message: { content: [{ type: 'text', text: '日志�
 emit('compaction/start', { compactionId: 'cmp-1', turn: 2 }, 8)
 emit('compaction/summary', {
   compactionId: 'cmp-1',
-  summary: [{ type: 'text', text: '## Primary Request and Intent\n- 分析 DEMO-3459\n\n## Files and Code\n- <user-home>\\tmp\\demo-3459.log' }],
+  summary: [{ type: 'text', text: '## Primary Request and Intent\n- 分析 DEMO-3459\n\n## Files and Code\n- C:\\Users\\you\\tmp\\demo-3459.log' }],
   shadowedRange: { start: 0, end: 7 },
   shadowedSeqs: [0, 1, 2, 3, 4, 5, 6, 7],
   shadowedTokenCount: 12345,
@@ -186,7 +186,7 @@ check('INDEX.md explains what the keyword column answers',
 // and transcript noise. The determinism check runs the extractor on it twice.
 const SAMPLE_TEXT = [
   '退款接口返回 refundOverLimit，商户 61528500 门店 POS 001。',
-  '<user-home>\\Documents\\deepseek-harness\\default-workspace\\index.js',
+  'C:\\Users\\you\\Documents\\deepseek-harness\\default-workspace\\index.js',
   'DEMO-3459 splat-5511 a2b0-487e-40fc-8d18 0012609291623110034',
   'const x = "\\nconsole.log"; tool-call callId seq the and',
 ].join('\n')
@@ -201,8 +201,8 @@ check('keywords: case variants fold into the most frequent spelling',
   && kw('Cursor Cursor cursor').includes('Cursor'),
   `got ${kw('Cursor Cursor cursor').join(',')}`)
 check('keywords: host path fragments never take a slot',
-  kw('<user-home>\\AppData\\Local\\Temp\\node_modules\\demo_core', 8, new Set(['you'])).join(',') === 'demo_core',
-  `got ${kw('<user-home>\\AppData\\Local\\Temp\\node_modules\\demo_core', 8, new Set(['you'])).join(',')}`)
+  kw('C:\\Users\\you\\AppData\\Local\\Temp\\node_modules\\demo_core', 8, new Set(['you'])).join(',') === 'demo_core',
+  `got ${kw('C:\\Users\\you\\AppData\\Local\\Temp\\node_modules\\demo_core', 8, new Set(['you'])).join(',')}`)
 check('keywords: english function words and transcript noise are dropped',
   kw('the and for seq callId tool-call').length === 0,
   `got ${kw('the and for seq callId tool-call').join(',')}`)

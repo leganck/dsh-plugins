@@ -64,7 +64,7 @@ node scripts/scan-pii.mjs          # 个人信息、内网地址、密钥
 
 ## 插件源与版本
 
-Discover 里添加源，URL 形如 `https://<git-host>/<org>/dsh-plugins/raw/branch/main/market/index.json`。
+Discover 里添加源：`https://raw.githubusercontent.com/leganck/dsh-plugins/main/market/index.json`。
 `pnpm market` 重新生成，`pnpm market:check` 比对。详见 [market/README.md](market/README.md)。
 
 ```text

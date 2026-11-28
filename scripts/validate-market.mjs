@@ -18,7 +18,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const urlArg = args.includes('--url') ? args[args.indexOf('--url') + 1] : null
 // 索引 URL 决定图标相对路径的解析基准，必须是**真实发布地址**
-const INDEX_URL = urlArg ?? 'https://raw.githubusercontent.com/dsh-plugins/dsh-plugins/main/market/index.json'
+const INDEX_URL = urlArg ?? 'https://raw.githubusercontent.com/leganck/dsh-plugins/main/market/index.json'
 
 let validator
 try {

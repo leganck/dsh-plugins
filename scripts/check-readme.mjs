@@ -10,7 +10,7 @@
  *   2. 插件 README 必须有六段：它解决什么 / 安装 / 配置 / 用法 / 排障 / 相关
  *   3. 安装细节不许写在插件 README（必须指向 INSTALL.md）
  *   4. 禁止历史内容：日期(20xx-xx-xx)、版本标题(## 0.14.0)、「历史口径」「已删除」「已完成」
- *   5. 禁止失效外链：raw.githubusercontent.com / github.com/<已废组织>
+ *   5. 禁止失效外链：不存在的组织 github.com/dsh-plugins/、占位地址 <git-host>
  *
  * 豁免：文件头带 `<!-- check-readme: skip -->` 的跳过。
  */
@@ -32,7 +32,8 @@ const FORBID = [
   [/\b20\d\d-\d\d-\d\d\b/, '日期：历史记录应进 CHANGELOG/VERIFICATION/docs'],
   [/^## \d+\.\d+\.\d+/m, '版本号标题：变更记录应进 CHANGELOG'],
   [/历史口径|已删除|已停止发布|P\d 已完成/, '历史内容：删掉或搬进 docs/archive'],
-  [/raw\.githubusercontent\.com/, '失效外链：公开 GitHub 已废弃，改用 <git-host>'],
+  [/github\.com\/dsh-plugins\//, '失效外链：这个组织不存在，用 github.com/leganck/dsh-plugins'],
+  [/<git-host>/, '占位地址：公开仓应写真实 GitHub 地址'],
 ]
 
 const files = execFileSync('git', ['ls-files', '*README.md', '*INSTALL.md'], { encoding: 'utf8' })

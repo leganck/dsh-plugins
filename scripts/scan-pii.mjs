@@ -88,6 +88,8 @@ const RULES = [
     label: '个人姓名/账号',
     // 名字用拼接构造：规则文件自身不命中，也不会被批量替换污染
     re: new RegExp('\\b(?:' + ['legan' + 'ck', 'laili' + 'qiang', 'an' + 'cong'].join('|') + ')\\b|安聪', 'g'),
+    // 公开仓库自己的 GitHub 地址不是泄露：索引的 source.url 必须是这个 canonical URL
+    keep: (_hit, _g, line) => !/(?:raw\.githubusercontent|github)\.com\/leganck\/dsh-plugins/.test(String(line)),
     why: '换成 dsh-plugins contributors / <user>',
   },
   {
