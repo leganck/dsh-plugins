@@ -4,6 +4,15 @@
 # 跳过（确认无误时）：git commit --no-verify
 set -uo pipefail
 
+# ── 身份门禁（放最前：空提交也要拦）──
+ident_name="$(git config user.name || true)"
+ident_mail="$(git config user.email || true)"
+if [ "$ident_name" != "dsh-plugins" ] || [ "$ident_mail" != "dev@example.com" ]; then
+  echo "提交被拦：当前提交身份是 $ident_name <$ident_mail>"
+  echo "请先执行：git config --local user.name dsh-plugins && git config --local user.email dev@example.com"
+  exit 1
+fi
+
 is_allowed() {
   case "$1" in
     *.env.example|*.env.sample|*.example) return 0 ;;
@@ -64,7 +73,6 @@ if [ "$found" -ne 0 ]; then
 EOF
   exit 1
 fi
-exit 0
 
 # ── 个人信息 / 内网地址 / 工单号 / 真实邮箱（gitleaks 不覆盖这些）──
 if command -v node >/dev/null 2>&1 && [ -f scripts/scan-pii.mjs ]; then
@@ -76,11 +84,3 @@ if command -v node >/dev/null 2>&1 && [ -f scripts/scan-pii.mjs ]; then
   fi
 fi
 
-# ── 身份门禁：提交者必须是仓库通用身份（否则真名/真邮箱会写进每个 commit）──
-ident_name="$(git config user.name || true)"
-ident_mail="$(git config user.email || true)"
-if [ "$ident_name" != "dsh-plugins" ] || [ "$ident_mail" != "dev@example.com" ]; then
-  echo "提交被拦：当前提交身份是 $ident_name <$ident_mail>"
-  echo "请先执行：git config --local user.name dsh-plugins && git config --local user.email dev@example.com"
-  exit 1
-fi
