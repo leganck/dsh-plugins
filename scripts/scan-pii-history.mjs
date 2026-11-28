@@ -38,6 +38,25 @@ for (let i = 0; i < list.length; i += CHUNK) {
   }
 }
 
+// ── 身份检查：提交/标签的作者与提交者不能是真名真邮箱 ──
+const ALLOWED_IDENT = /^dsh-plugins <dev@example\.com>$/
+const idents = new Set()
+for (const line of execFileSync('git', ['log', '--all', '--format=%an <%ae>|%cn <%ce>'], { encoding: 'utf8' })
+  .split('\n').filter(Boolean)) {
+  for (const part of line.split('|')) idents.add(part.trim())
+}
+for (const line of execFileSync('git', ['for-each-ref', '--format=%(taggername) %(taggeremail)', 'refs/tags'],
+  { encoding: 'utf8' }).split('\n').filter(Boolean)) {
+  idents.add(line.trim())
+}
+const badIdents = [...idents].filter((x) => x && x !== '<>' && !ALLOWED_IDENT.test(x))
+if (badIdents.length) {
+  console.log('  ❌ 提交/标签身份仍非通用值：')
+  for (const x of badIdents.slice(0, 8)) console.log('     ', x)
+  hits += badIdents.length
+  found.set('提交身份', badIdents.length)
+}
+
 console.log(`扫描 blob ${list.length} 个`)
 if (hits === 0) {
   console.log('✅ 历史里没有残留')

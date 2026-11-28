@@ -75,3 +75,12 @@ if command -v node >/dev/null 2>&1 && [ -f scripts/scan-pii.mjs ]; then
     exit 1
   fi
 fi
+
+# ── 身份门禁：提交者必须是仓库通用身份（否则真名/真邮箱会写进每个 commit）──
+ident_name="$(git config user.name || true)"
+ident_mail="$(git config user.email || true)"
+if [ "$ident_name" != "dsh-plugins" ] || [ "$ident_mail" != "dev@example.com" ]; then
+  echo "提交被拦：当前提交身份是 $ident_name <$ident_mail>"
+  echo "请先执行：git config --local user.name dsh-plugins && git config --local user.email dev@example.com"
+  exit 1
+fi
