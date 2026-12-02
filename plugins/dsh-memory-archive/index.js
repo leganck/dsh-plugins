@@ -258,7 +258,10 @@ function decodeSessionLog(buffer) {
     chunks.push(decoded)
     index = end
   }
-  return Buffer.concat(chunks).toString('utf8')
+  // 不要用 Buffer#toString('utf8')：Electron 44 / Node 24 解码超大 session log 时
+  // 会命中 StringBytes::Encode 的原生断言 (written)==(u16size)，SIGABRT 打死宿主。
+  // TextDecoder 不会走该断言路径，非法字节按 U+FFFD 替换。
+  return new TextDecoder('utf-8', { fatal: false }).decode(Buffer.concat(chunks))
 }
 
 /**

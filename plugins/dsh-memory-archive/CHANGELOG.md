@@ -1,3 +1,21 @@
+## 1.3.1 — 2026-12-02
+
+### 修复：解码 session log 时宿主进程 SIGABRT
+
+崩溃日志（`dsh-desktop/logs/crash-2026-12-02T01-14-43-920Z-host.log`）：
+
+```
+decodeSessionLog (index.js:159) -> Buffer#toString('utf8')
+Assertion failed: (written) == (u16size)   // node::StringBytes::Encode
+host exited with 134
+```
+
+Electron 44 / Node 24 在解码超大 session log（本机 13.5 MB、解压 46 MB、7.5k zstd 帧）时，
+`Buffer#toString('utf8')` 会命中 V8/Node 原生断言，直接 SIGABRT；JS `try/catch` 拦不住。
+连续两次压缩归档（09:14:14 / 09:14:43）都死在同一路径。
+
+修复：改用 `new TextDecoder('utf-8', { fatal: false }).decode(buffer)`，不经过
+`StringBytes::Encode`，非法字节按 U+FFFD 替换。
 ## 1.3.0 — 2026-11-20
 
 ### 为什么改：归档在写，经验没被抽
