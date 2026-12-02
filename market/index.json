@@ -202,7 +202,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/leganck/dsh-plugins.git",
-            "commit": "c48d4d65b45c3633ba123fe2884a612b89a4ec51",
+            "commit": "9f5abdab468a7a29304836b2cf4858d902a72fba",
             "path": "plugins/dsh-memory-archive"
           }
         }
