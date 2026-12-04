@@ -5,6 +5,12 @@
   "type": "module",
   "description": "受限制的画板：组件布局、按钮切换页面和弹窗，安装后提供 dsh-canvas skill。",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leganck/dsh-plugins.git",
+    "directory": "plugins/dsh-canvas"
+  },
+  "homepage": "https://github.com/leganck/dsh-plugins/tree/main/plugins/dsh-canvas",
   "icon": "./icon.svg",
   "exports": {
     ".": "./index.js",
