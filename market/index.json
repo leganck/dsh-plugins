@@ -323,7 +323,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/leganck/dsh-plugins.git",
-            "commit": "c28ecd813f694ddc9fbb49707068b6bb1f0539be",
+            "commit": "4cab4a4ed93858a3c0c8610df6fa093601dbc067",
             "path": "plugins/dsh-canvas"
           }
         }
