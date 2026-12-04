@@ -24,6 +24,11 @@ export const DEFAULT_MODE = 'auto'
 export const MODES = ['auto', 'queue', 'steer']
 /** 忙碌时同一 key 最多压这么久，之后把最新一条插进正在跑的回合。 */
 export const BUSY_HOLD_MS = 45_000
+/** 忙碌等待期间复查会话是否已经空闲，空了就马上排队，不再干等满 BUSY_HOLD_MS。 */
+export const IDLE_POLL_MS = 1000
+/** 唤醒投递失败后的重试间隔和次数。失败不再丢弃。 */
+export const DELIVER_RETRY_MS = 5000
+export const DELIVER_ATTEMPTS = 3
 /** wait_until：两次探测之间的默认/最短间隔。 */
 export const PROBE_INTERVAL_SEC = 10
 export const PROBE_MIN_INTERVAL_SEC = 1
@@ -344,6 +349,10 @@ export function createWakeHost(deps) {
       finishPoll(run, 'matched')
       return
     }
+    if (result?.broken) {
+      finishPoll(run, 'broken')
+      return
+    }
     if (now() >= run.deadline) {
       finishPoll(run, 'timeout')
       return
@@ -393,10 +402,14 @@ export function createWakeHost(deps) {
     }
     const outcome = await runProbeCommand(run, spec.argv)
     const stderr = String(outcome.stderr ?? '').trim()
+    const stdout = String(outcome.stdout ?? '').trim()
     if (spec.kind === 'command') {
-      if (outcome.exitCode === 0) return { ok: true, detail: '命令退出码 0' }
+      const broken = brokenProbeReason([outcome.error ? errorText(outcome.error) : '', stderr, stdout].filter(Boolean).join('\n'))
+      if (broken) return { ok: false, broken: true, detail: broken }
+      if (outcome.exitCode === 0) return { ok: true, detail: stdout ? clipBytes(stdout, 200) : '命令退出码 0' }
       const why = outcome.error ? errorText(outcome.error) : `退出码 ${outcome.exitCode ?? outcome.signal ?? '未知'}`
-      return { ok: false, detail: `${why}${stderr ? `：${clipBytes(stderr, 200)}` : ''}` }
+      const extra = [stderr, stdout].filter(Boolean).join('\n')
+      return { ok: false, detail: `${why}${extra ? `：${clipBytes(extra, 200)}` : ''}` }
     }
     const state = parseDockerState(outcome.stdout)
     if (!state) {
@@ -441,6 +454,7 @@ export function createWakeHost(deps) {
     } catch (error) {
       return { exitCode: null, signal: null, error, stdout: '', stderr: '' }
     }
+    run.probeHandle = handle
     const outcome = await Promise.resolve(handle?.done).then(
       (value) => value ?? {},
       (error) => ({ exitCode: null, signal: null, error }),
@@ -466,6 +480,8 @@ export function createWakeHost(deps) {
 
   function finishPoll(run, reason) {
     if (run.closed) return
+    try { run.abort.abort() } catch { /* 已经取消 */ }
+    try { run.probeHandle?.terminate?.() } catch { /* 探测进程可能已经退出 */ }
     if (run.probeTimer) clearSchedule(run.probeTimer)
     run.probeTimer = null
     if (run.timeoutTimer) clearSchedule(run.timeoutTimer)
@@ -475,7 +491,7 @@ export function createWakeHost(deps) {
       run.coalesceTimer = null
     }
     run.closed = true
-    run.status = run.stopped ? 'stopped' : reason === 'matched' ? 'matched' : 'timeout'
+    run.status = run.stopped ? 'stopped' : reason === 'matched' ? 'matched' : reason === 'broken' ? 'failed' : 'timeout'
     const elapsed = Math.max(0, Math.round((now() - Date.parse(run.startedAt)) / 1000))
     if (!run.stopped) {
       if (reason === 'matched') {
@@ -486,6 +502,17 @@ export function createWakeHost(deps) {
           run,
           buildWakeText(run.label, `条件已满足：${run.lastProbe || '—'}\n（第 ${run.probes} 次探测，用时 ${elapsed}s）`),
           run.lastProbe,
+          `${run.key}#result`,
+        )
+      } else if (reason === 'broken') {
+        run.exitCode = 1
+        enqueue(
+          run,
+          buildWakeText(
+            run.label,
+            `探测命令本身失败，已停止等待（不是条件未满足）。\n${run.lastProbe || '无'}\n请改探测命令后再等。`,
+          ),
+          undefined,
           `${run.key}#result`,
         )
       } else {
@@ -617,16 +644,28 @@ export function createWakeHost(deps) {
       existing.run = run
       return
     }
-    const entry = { key: slot, run, text, match, timer: null }
+    const entry = { key: slot, run, text, match, timer: null, attempts: 0, heldAt: now() }
     heldByKey.set(slot, entry)
     if (sessionState(run.sessionId) !== 'running') {
       void flush(entry)
       return
     }
+    armHold(entry)
+  }
+
+  /** 忙碌时每秒看一次：会话已经空闲就马上排队，否则最多压到 BUSY_HOLD_MS 再插话。 */
+  function armHold(entry) {
+    if (entry.timer) clearSchedule(entry.timer)
     entry.timer = schedule(() => {
       entry.timer = null
-      void flush(entry)
-    }, BUSY_HOLD_MS)
+      if (heldByKey.get(entry.key) !== entry) return
+      const running = sessionState(entry.run.sessionId) === 'running'
+      if (!running || now() - entry.heldAt >= BUSY_HOLD_MS) {
+        void flush(entry)
+        return
+      }
+      armHold(entry)
+    }, IDLE_POLL_MS)
   }
 
   async function flush(entry) {
@@ -638,7 +677,15 @@ export function createWakeHost(deps) {
     heldByKey.delete(entry.key)
     const running = sessionState(entry.run.sessionId) === 'running'
     const wanted = entry.run.mode === 'queue' ? 'queue' : 'steer'
-    await deliver(entry.run, entry.text, entry.match, running ? wanted : 'queue')
+    const ok = await deliver(entry.run, entry.text, entry.match, running ? wanted : 'queue')
+    if (ok || entry.run.stopped || entry.attempts + 1 >= DELIVER_ATTEMPTS) return
+    entry.attempts += 1
+    entry.heldAt = now()
+    heldByKey.set(entry.key, entry)
+    entry.timer = schedule(() => {
+      entry.timer = null
+      void flush(entry)
+    }, DELIVER_RETRY_MS)
   }
 
   async function deliver(run, text, match, mode = 'queue') {
@@ -663,8 +710,10 @@ export function createWakeHost(deps) {
           /* 进度行只是观察面 */
         }
       }
+      return true
     } catch (error) {
       run.lastError = error instanceof Error ? error.message : String(error)
+      return false
     }
   }
 
@@ -911,6 +960,19 @@ export function launchArgv(input = {}) {
 function errorText(error) {
   if (error instanceof Error) return error.message
   return String(error ?? '未知错误')
+}
+
+/**
+ * 探测进程自己起不来（脚本不存在、命令不存在），不是「条件还没满足」。
+ * 这种失败要立刻停，不能把超时时间耗完。
+ */
+export function brokenProbeReason(text) {
+  const value = String(text ?? '').trim()
+  if (!value) return ''
+  if (/MODULE_NOT_FOUND|Cannot find module|ENOENT|No such file|File not found|not recognized as an internal or external command|不是内部或外部命令|无法将.+识别为/i.test(value)) {
+    return clipBytes(value, 300)
+  }
+  return ''
 }
 
 /** 每种条件在入参里的字段名（docker 的字段是 dockerContainer）。 */

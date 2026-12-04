@@ -5,8 +5,11 @@ import { test } from 'node:test'
 import {
   BUSY_HOLD_MS,
   COALESCE_MS,
+  DELIVER_RETRY_MS,
+  IDLE_POLL_MS,
   POLL_MS,
   buildShellArgv,
+  brokenProbeReason,
   buildWakeText,
   compilePattern,
   createWakeHost,
@@ -90,6 +93,7 @@ function harness(options = {}) {
   const spawned = []
   const prompts = []
   const state = { running: options.running === true }
+  let failsLeft = options.failPrompt === true ? Infinity : Number(options.failPrompt || 0)
   const host = createWakeHost({
     spawn(spec) {
       const proc = fakeProcess()
@@ -98,7 +102,10 @@ function harness(options = {}) {
     },
     async prompt(request) {
       prompts.push(request)
-      if (options.failPrompt) throw new Error('session gone')
+      if (failsLeft > 0) {
+        failsLeft -= 1
+        throw new Error('session gone')
+      }
     },
     resolveCwd: (requested) => requested || path.resolve('work'),
     status: () => (state.running ? 'running' : 'idle'),
@@ -285,6 +292,31 @@ test('投递失败记在状态里，不改投别的会话', async () => {
   assert.match(host.status({ runId: run.id })[0].lastError, /session gone/)
 })
 
+test('投递失败会按间隔重试，成功后不再发', async () => {
+  const { clock, spawned, prompts, host } = harness({ failPrompt: 1 })
+  host.start({ sessionId: 'session-a', argv: ['node', 'watch.mjs'], label: '等合并' })
+  spawned[0].proc.push('stdout', 'DSH_WAKE: 已合并\n')
+  await drain(clock)
+  assert.equal(prompts.length, 1)
+  assert.match(host.status({ sessionId: 'session-a' })[0].lastError, /session gone/)
+  await clock.advance(DELIVER_RETRY_MS)
+  assert.equal(prompts.length, 2)
+  assert.equal(host.status({ sessionId: 'session-a' })[0].wakeCount, 1)
+  assert.equal(host.status({ sessionId: 'session-a' })[0].lastError, '')
+})
+
+test('会话中途变空闲时不再干等满 45 秒', async () => {
+  const { clock, spawned, prompts, host, state } = harness({ running: true })
+  host.start({ sessionId: 'session-a', argv: ['node', 'watch.mjs'], label: '等构建' })
+  spawned[0].proc.push('stdout', 'DSH_WAKE: 构建完成\n')
+  await drain(clock)
+  assert.equal(prompts.length, 0)
+  state.running = false
+  await clock.advance(IDLE_POLL_MS)
+  assert.equal(prompts.length, 1)
+  assert.equal(prompts[0].mode, 'queue')
+})
+
 test('会话忙碌时同一 key 只留最新一条，超时后插进当前回合', async () => {
   const { clock, spawned, prompts, host } = harness({ running: true })
   host.start({ sessionId: 'session-a', argv: ['node', 'watch.mjs'], label: 'dev1 部署监视' })
@@ -451,6 +483,23 @@ test('wait_until 超时也唤醒，并且状态是 timeout', async () => {
   assert.match(prompts[0].content[0].text, /等待超时/)
   assert.match(prompts[0].content[0].text, /HTTP 503/)
   assert.equal(host.status({ sessionId: 's1' })[0].status, 'timeout')
+})
+
+test('探测命令找不到文件时立刻停，不再耗到超时', async () => {
+  assert.match(brokenProbeReason('Error: Cannot find module'), /Cannot find module/)
+  assert.equal(brokenProbeReason('still building'), '')
+  const { clock, spawned, prompts, host } = harness()
+  host.startPoll({ sessionId: 's1', command: 'node missing.mjs', intervalSec: 30, timeoutSec: 2400, label: '等构建' })
+  await clock.advance(0)
+  await tick()
+  spawned[0].proc.push('stderr', "Error: Cannot find module 'D:\\\\work\\\\missing.mjs'")
+  spawned[0].proc.exit({ exitCode: 1 })
+  await tick()
+  await clock.advance(COALESCE_MS)
+  assert.equal(prompts.length, 1)
+  assert.match(prompts[0].content[0].text, /探测命令本身失败/)
+  assert.equal(host.status({ sessionId: 's1' })[0].status, 'failed')
+  assert.equal(spawned[0].proc.terminated, true)
 })
 
 test('wait_until command：退出码 0 即满足', async () => {
