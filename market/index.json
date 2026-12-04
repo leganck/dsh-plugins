@@ -181,7 +181,7 @@
       },
       "versions": [
         {
-          "version": "0.17.1",
+          "version": "0.18.0",
           "publishTimestamp": 1795836819,
           "source": {
             "type": "git",
@@ -312,17 +312,17 @@
         "keywords": [],
         "labels": [],
         "sortKeys": {
-          "published": 1795831222
+          "published": 1796373939
         }
       },
       "versions": [
         {
-          "version": "0.2.0",
-          "publishTimestamp": 1795831222,
+          "version": "0.2.1",
+          "publishTimestamp": 1796373939,
           "source": {
             "type": "git",
             "url": "https://github.com/leganck/dsh-plugins.git",
-            "commit": "1c49e8daad5d841066275e3dec6d380041e124d8",
+            "commit": "84a7eb713c95f797b2ba44967dbce10a78c74268",
             "path": "plugins/dsh-wake"
           }
         }
