@@ -5,6 +5,7 @@
  * 用 sessionController.prompt({ mode: 'queue' }) 把这一行投进发起会话。
  */
 import crypto from 'node:crypto'
+import { statSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
@@ -1078,9 +1079,12 @@ export function parseDockerState(text) {
 function spawnScript(ctx, spec) {
   const subprocess = ctx.subprocess
   if (typeof subprocess.spawnTerminal !== 'function') return subprocess.spawn(spec)
+  // node-pty 不查 PATH，argv[0] 必须是绝对路径，否则 Windows 上报 File not found。
+  const argv = [...spec.argv]
+  argv[0] = resolveExecutable(argv[0], spec.env ?? process.env)
   let terminal
   const ready = subprocess.spawnTerminal({
-    argv: spec.argv,
+    argv,
     cwd: spec.cwd,
     env: spec.env,
     rows: 24,
@@ -1116,6 +1120,34 @@ function spawnScript(ctx, spec) {
       ready.then(() => terminal?.terminate()).catch(() => {})
     },
   }
+}
+
+/**
+ * 把 `bash` / `node` / `python` 解析成绝对路径。终端启动不会自己查 PATH。
+ * Windows 上优先 .exe，避免落到 .cmd 垫片。
+ */
+export function resolveExecutable(command, env = process.env) {
+  const name = String(command ?? '').trim()
+  if (!name) throw new Error('command 不能为空')
+  if (path.isAbsolute(name) || name.includes('/') || name.includes('\\')) {
+    if (isFile(name)) return name
+    throw new Error(`File not found: ${name}`)
+  }
+  const pathValue = env.PATH ?? env.Path ?? ''
+  const extensions = process.platform === 'win32' ? ['.exe', '.com', '.bat', '.cmd', ''] : ['']
+  for (const dir of pathValue.split(path.delimiter)) {
+    if (!dir) continue
+    for (const ext of extensions) {
+      if (ext && name.toLowerCase().endsWith(ext)) continue
+      const candidate = path.join(dir, name + ext)
+      if (isFile(candidate)) return candidate
+    }
+  }
+  throw new Error(`File not found: ${name}`)
+}
+
+function isFile(file) {
+  try { return statSync(file).isFile() } catch { return false }
 }
 
 function sessionStatus(ctx, sessionId) {

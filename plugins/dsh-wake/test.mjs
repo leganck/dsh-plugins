@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
@@ -16,6 +18,7 @@ import {
   matchLine,
   normalizeProbeSpec,
   parseDockerState,
+  resolveExecutable,
   stripTerminalControls,
 } from './index.js'
 
@@ -427,6 +430,15 @@ test('docker inspect 输出按 | 切分', () => {
     running: false, startedAt: '2026-11-24T08:00:00Z', health: '',
   })
   assert.equal(parseDockerState(''), null)
+})
+
+test('resolveExecutable 把 PATH 里的命令解析成绝对路径', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dsh-wake-'))
+  const file = path.join(dir, process.platform === 'win32' ? 'bash.exe' : 'bash')
+  writeFileSync(file, '')
+  const found = resolveExecutable('bash', { PATH: dir, Path: dir })
+  assert.equal(found, file)
+  assert.throws(() => resolveExecutable('missing-tool', { PATH: dir, Path: dir }), /File not found: missing-tool/)
 })
 
 test('command 走 shell（Windows 用 bash，其余 /bin/sh）', () => {
