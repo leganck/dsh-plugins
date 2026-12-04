@@ -9,6 +9,7 @@ DeepSeek Harness（DSH）的插件集合。全部可以独立使用；其中两�
 | [dsh-memory-archive](plugins/dsh-memory-archive/) | 会话原文归档 + 经验抽取接线 | 抽取时需要 |
 | [dsh-report](plugins/dsh-report/) | GitLab 提交同步 + 统计 + 报告 | 不需要 |
 | [dsh-wake](plugins/dsh-wake/) | 等条件 / 跑脚本，满足后唤醒会话 | 不需要 |
+| [dsh-canvas](plugins/dsh-canvas/) | 受限制的界面画布：布局、页面切换和弹窗 | 不需要 |
 
 ## 快速开始
 
@@ -33,7 +34,7 @@ plugin_manager(action: "install_bundle", target: "<绝对路径>/plugins/dsh-xxx
 ## 目录结构
 
 ```text
-plugins/     四个插件（各自 README + INSTALL + cordis.patch.yml）
+plugins/     五个插件（各自 README + INSTALL + cordis.patch.yml）
 market/      插件源索引（Discover 添加用）
 docs/        协议、设计与运维文档，索引见 docs/README.md
 scripts/     构建、夹具、文档与敏感信息检查

@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-canvas
+      name: 'dsh-canvas'
+      config: {}

@@ -1,0 +1,29 @@
+{
+  "name": "dsh-canvas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "受限制的画板：组件布局、按钮切换页面和弹窗，安装后提供 dsh-canvas skill。",
+  "license": "MIT",
+  "icon": "./icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["index.js", "lib", "assets", "locale", "icon.svg", "cordis.patch.yml"],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": { "platform": "web", "immediately": true, "inject": ["@deepseek-ai/dsh-client-ui-sidebar-right"] },
+    "market": {
+      "title": { "zh": "画板", "en": "Canvas" },
+      "description": {
+        "zh": "用受限制的组件树展示可切换页面和弹窗的界面稿，并随插件提供 dsh-canvas skill。",
+        "en": "Render a restricted component tree as a switchable canvas, and ship the dsh-canvas skill."
+      },
+      "category": "workspace"
+    }
+  },
+  "scripts": { "test": "node --test test/parse.test.mjs" }
+}
