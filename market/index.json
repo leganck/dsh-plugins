@@ -290,6 +290,44 @@
           }
         }
       ]
+    },
+    {
+      "name": "dsh-canvas",
+      "title": {
+        "zh": "画板",
+        "en": "Canvas"
+      },
+      "description": {
+        "zh": "用受限制的组件树展示可切换页面和弹窗的界面稿，并随插件提供 dsh-canvas skill。",
+        "en": "Render a restricted component tree as a switchable canvas, and ship the dsh-canvas skill."
+      },
+      "icon": "../plugins/dsh-canvas/icon.svg",
+      "author": "leganck",
+      "homepage": "https://github.com/leganck/dsh-plugins/tree/main/plugins/dsh-canvas",
+      "repository": {
+        "url": "https://github.com/leganck/dsh-plugins",
+        "directory": "plugins/dsh-canvas"
+      },
+      "metadata": {
+        "category": "workspace",
+        "keywords": ["canvas", "jsx", "skill"],
+        "labels": [],
+        "sortKeys": {
+          "published": 1796371505
+        }
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796371505,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/leganck/dsh-plugins.git",
+            "commit": "c28ecd813f694ddc9fbb49707068b6bb1f0539be",
+            "path": "plugins/dsh-canvas"
+          }
+        }
+      ]
     }
   ]
 }
