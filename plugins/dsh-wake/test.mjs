@@ -11,6 +11,7 @@ import {
   IDLE_POLL_MS,
   POLL_MS,
   buildShellArgv,
+  readShellExit,
   brokenProbeReason,
   buildWakeText,
   compilePattern,
@@ -443,8 +444,23 @@ test('resolveExecutable 把 PATH 里的命令解析成绝对路径', () => {
 
 test('command 走 shell（Windows 用 bash，其余 /bin/sh）', () => {
   const argv = buildShellArgv('echo DSH_WAKE: hi')
-  assert.equal(argv.at(-1), 'echo DSH_WAKE: hi')
+  assert.match(argv.at(-1), /echo DSH_WAKE: hi/)
+  assert.match(argv.at(-1), /DSH_WAKE_EXIT/)
   assert.ok(argv[0] === 'bash' || argv[0] === '/bin/sh')
+  assert.equal(readShellExit('noise\nDSH_WAKE_EXIT:2\n'), 2)
+  assert.equal(readShellExit('还在跑'), null)
+})
+
+test('终端没有退出码时从 DSH_WAKE_EXIT 恢复，并带上最后输出', async () => {
+  const { spawned, prompts, host } = harness()
+  host.start({ sessionId: 'session-a', argv: ['node', 'watch.mjs'], label: '等构建' })
+  spawned[0].proc.push('stdout', 'node: command not found\nDSH_WAKE_EXIT:127\n')
+  spawned[0].proc.exit({ exitCode: null, signal: null })
+  await tick()
+  assert.equal(prompts.length, 1)
+  assert.match(prompts[0].content[0].text, /退出码 127/)
+  assert.match(prompts[0].content[0].text, /command not found/)
+  assert.doesNotMatch(prompts[0].content[0].text, /信号 未知/)
 })
 
 test('wait_until url：第 2 次探测成功就只唤醒一次', async () => {
@@ -520,7 +536,7 @@ test('wait_until command：退出码 0 即满足', async () => {
   await clock.advance(0)
   await tick()
   assert.equal(spawned.length, 1)
-  assert.equal(spawned[0].spec.argv.at(-1), 'test -f /tmp/done')
+  assert.match(spawned[0].spec.argv.at(-1), /^test -f \/tmp\/done/)
   spawned[0].proc.exit({ exitCode: 0 })
   await tick()
   await clock.advance(COALESCE_MS)
@@ -562,7 +578,7 @@ test('wake_stop 能停掉轮询任务并结算', async () => {
 test('wake_run 支持 command（走 shell）', () => {
   const { spawned, host } = harness()
   host.start({ sessionId: 's1', command: 'echo DSH_WAKE: hi', label: '等 CI' })
-  assert.equal(spawned[0].spec.argv.at(-1), 'echo DSH_WAKE: hi')
+  assert.match(spawned[0].spec.argv.at(-1), /^echo DSH_WAKE: hi/)
   assert.equal(spawned[0].spec.argv.length, 3)
 })
 

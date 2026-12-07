@@ -1,6 +1,6 @@
 {
   "name": "dsh-wake",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "type": "module",
   "description": "Run a background script, or wait for a condition (HTTP / docker / file / command); wake the DSH session when it is met.",

@@ -733,7 +733,7 @@ export function createWakeHost(deps) {
       clearSchedule(run.coalesceTimer)
       run.coalesceTimer = null
     }
-    run.exitCode = outcome?.exitCode ?? null
+    run.exitCode = outcome?.exitCode ?? readShellExit(run.stdoutText)
     run.signal = outcome?.signal ?? null
     if (outcome?.error) run.lastError = String(outcome.error?.message ?? outcome.error)
     if (!run.stopped) {
@@ -756,7 +756,8 @@ export function createWakeHost(deps) {
         const reason = run.exitCode === null
           ? `脚本已退出，信号 ${run.signal || '未知'}。`
           : `脚本已退出，退出码 ${run.exitCode}。`
-        const body = stderr ? `${reason}\n${stderr}` : reason
+        const tail = tailBytes(run.stdoutText.trim(), 500).trim()
+        const body = [reason, stderr, tail && tail !== stderr ? `最后输出：\n${tail}` : ''].filter(Boolean).join('\n')
         enqueue(run, buildWakeText(run.label, body), undefined, `${run.key}#status`)
       }
     }
@@ -945,8 +946,16 @@ export function secToMs(value, fallbackSec, { min = 1, allowZero = false } = {})
 export function buildShellArgv(command) {
   const text = String(command ?? '')
   if (!text.trim()) throw new Error('command 不能为空')
-  if (process.platform === 'win32') return ['bash', '-lc', text]
-  return ['/bin/sh', '-c', text]
+  // 终端退出经常不带退出码。包一层后，输出最后一行是 DSH_WAKE_EXIT:N，结算时能读到。
+  const wrapped = `${text}\n__dsh_wake_status=$?\nprintf 'DSH_WAKE_EXIT:%s\\n' "$__dsh_wake_status"\nexit "$__dsh_wake_status"\n`
+  if (process.platform === 'win32') return ['bash', '-lc', wrapped]
+  return ['/bin/sh', '-c', wrapped]
+}
+
+/** 从终端输出末尾取出包壳写入的退出码。没有就返回 null。 */
+export function readShellExit(text) {
+  const found = String(text ?? '').match(/DSH_WAKE_EXIT:(-?\d+)\s*$/)
+  return found ? Number(found[1]) : null
 }
 
 /** wake_run 的启动参数：argv 与 command 二选一（command 走 shell）。 */
