@@ -1007,7 +1007,7 @@ function errorText(error) {
 export function brokenProbeReason(text) {
   const value = String(text ?? '').trim()
   if (!value) return ''
-  if (/MODULE_NOT_FOUND|Cannot find module|ENOENT|No such file|File not found|not recognized as an internal or external command|不是内部或外部命令|无法将.+识别为/i.test(value)) {
+  if (/MODULE_NOT_FOUND|Cannot find module|ENOENT|No such file|File not found|not recognized as|CommandNotFoundException|不是内部或外部命令|不会被识别为|无法将.+识别为/i.test(value)) {
     return clipBytes(value, 300)
   }
   return ''

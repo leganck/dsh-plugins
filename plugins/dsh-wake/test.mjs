@@ -556,6 +556,7 @@ test('命令探测优先走宿主 shell', async () => {
 
 test('探测命令找不到文件时立刻停，不再耗到超时', async () => {
   assert.match(brokenProbeReason('Error: Cannot find module'), /Cannot find module/)
+  assert.match(brokenProbeReason("术语 'x' 不会被识别为 cmdlet"), /不会被识别为/)
   assert.equal(brokenProbeReason('still building'), '')
   const { clock, spawned, prompts, host } = harness()
   host.startPoll({ sessionId: 's1', command: 'node missing.mjs', intervalSec: 30, timeoutSec: 2400, label: '等构建' })
