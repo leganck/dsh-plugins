@@ -1116,11 +1116,13 @@ export function parseDockerState(text) {
 async function runShell(ctx, command, cwd) {
   const shell = ctx.shell
   if (!shell || typeof shell.execute !== 'function') throw new Error('宿主 shell 不可用')
+  const policy = ctx.sandboxPolicy?.resolve?.()
   const execution = await shell.execute({
     command: String(command),
     workdir: cwd,
     timeoutMs: 60_000,
     onExpiry: 'kill',
+    ...(policy ? { sandboxPolicy: policy } : {}),
   })
   const result = typeof execution?.result === 'function' ? await execution.result() : execution
   const read = (reader) => {
