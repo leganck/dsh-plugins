@@ -10,7 +10,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 export const name = 'dsh-wake'
-export const inject = ['tools', 'subprocess', 'sessionController']
+export const inject = ['tools', 'subprocess', 'sessionController', 'shell']
 
 export const DEFAULT_PATTERN = '^DSH_WAKE:[ \\t]*(.*)$'
 export const MAX_RUNS_PER_SESSION = 8
@@ -43,6 +43,7 @@ const CONTINUE = '请按这段消息继续；不要在本轮里 sleep 等待。'
 export function apply(ctx) {
   const host = createWakeHost({
     spawn: (spec) => spawnScript(ctx, spec),
+    shell: (command, cwd) => runShell(ctx, command, cwd),
     prompt: (request, signal) => ctx.sessionController.prompt(request, signal),
     resolveCwd: (requested, sessionId) => resolveCwd(ctx, requested, sessionId),
     status: (sessionId) => sessionStatus(ctx, sessionId),
@@ -401,12 +402,18 @@ export function createWakeHost(deps) {
       }
       return { ok: true, detail: '文件就绪' }
     }
-    const outcome = await runProbeCommand(run, spec.argv)
+    const outcome = spec.kind === 'command'
+      ? await runShellProbe(run, spec.command)
+      : await runProbeCommand(run, spec.argv)
     const stderr = String(outcome.stderr ?? '').trim()
     const stdout = String(outcome.stdout ?? '').trim()
     if (spec.kind === 'command') {
       const broken = brokenProbeReason([outcome.error ? errorText(outcome.error) : '', stderr, stdout].filter(Boolean).join('\n'))
       if (broken) return { ok: false, broken: true, detail: broken }
+      // 启动失败必须立刻停。空的 "File not found:" 也是启动失败，不是服务还没起来。
+      if (/^File not found:\s*$/i.test([outcome.error ? errorText(outcome.error) : '', stderr, stdout].join('\n')) && !stdout) {
+        return { ok: false, broken: true, detail: 'File not found: 探测命令没有启动' }
+      }
       if (outcome.exitCode === 0) return { ok: true, detail: stdout ? clipBytes(stdout, 200) : '命令退出码 0' }
       const why = outcome.error ? errorText(outcome.error) : `退出码 ${outcome.exitCode ?? outcome.signal ?? '未知'}`
       const extra = [stderr, stdout].filter(Boolean).join('\n')
@@ -435,6 +442,23 @@ export function createWakeHost(deps) {
       return { ok: true, detail: `已重启：${run.baseline} → ${state.startedAt}` }
     }
     return { ok: false, detail: '容器尚未重启' }
+  }
+
+  /** 命令探测走宿主 shell，和 ops_bash 同一条路。没有 shell 时才退回自己起进程。 */
+  async function runShellProbe(run, command) {
+    if (typeof deps.shell !== 'function') return runProbeCommand(run, buildShellArgv(command))
+    try {
+      const result = await deps.shell(command, run.cwd)
+      return {
+        exitCode: Number.isInteger(result?.exitCode) ? result.exitCode : result?.ok === false ? 1 : 0,
+        signal: result?.signal ?? null,
+        error: result?.error ?? null,
+        stdout: String(result?.stdout ?? ''),
+        stderr: String(result?.stderr ?? ''),
+      }
+    } catch (error) {
+      return { exitCode: null, signal: null, error, stdout: '', stderr: '' }
+    }
   }
 
   /** 跑一次短命令（探测用），拿到 stdout/stderr/退出码。 */
@@ -1089,6 +1113,28 @@ export function parseDockerState(text) {
  * 用管道启动，和 ops_bash 同一条路。
  * 终端（node-pty）在 Windows 上会直接报 File not found，监视还没开始就退出。
  */
+async function runShell(ctx, command, cwd) {
+  const shell = ctx.shell
+  if (!shell || typeof shell.execute !== 'function') throw new Error('宿主 shell 不可用')
+  const execution = await shell.execute({
+    command: String(command),
+    workdir: cwd,
+    timeoutMs: 60_000,
+    onExpiry: 'kill',
+  })
+  const result = typeof execution?.result === 'function' ? await execution.result() : execution
+  const read = (reader) => {
+    try { return String(reader?.readFrom?.(0)?.text ?? '') } catch { return '' }
+  }
+  return {
+    exitCode: Number.isInteger(result?.exitCode) ? result.exitCode : result?.status === 'killed' ? null : 0,
+    signal: result?.signal ?? null,
+    error: result?.error ?? null,
+    stdout: read(execution?.collected?.stdout) || String(result?.stdout?.text ?? ''),
+    stderr: read(execution?.collected?.stderr) || String(result?.stderr?.text ?? ''),
+  }
+}
+
 function spawnScript(ctx, spec) {
   const subprocess = ctx.subprocess
   // 终端（node-pty）在 Windows 上经常直接报 File not found，监视还没开始就退出。

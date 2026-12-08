@@ -119,6 +119,7 @@ function harness(options = {}) {
     clearSchedule: clock.clearSchedule,
     http: options.http,
     readFile: options.readFile,
+    shell: options.shell,
   })
   return { clock, spawned, prompts, host, state }
 }
@@ -520,6 +521,37 @@ test('wait_until 超时也唤醒，并且状态是 timeout', async () => {
   assert.match(prompts[0].content[0].text, /等待超时/)
   assert.match(prompts[0].content[0].text, /HTTP 503/)
   assert.equal(host.status({ sessionId: 's1' })[0].status, 'timeout')
+})
+
+test('空的 File not found 第一次就停', async () => {
+  const { clock, spawned, prompts, host } = harness()
+  host.startPoll({ sessionId: 's1', command: 'node watch.mjs', intervalSec: 20, timeoutSec: 2400, label: '等构建' })
+  await clock.advance(0)
+  await tick()
+  spawned[0].proc.exit({ exitCode: null, signal: null, error: new Error('File not found:') })
+  await tick()
+  await clock.advance(COALESCE_MS)
+  assert.equal(spawned.length, 1)
+  assert.equal(prompts.length, 1)
+  assert.match(prompts[0].content[0].text, /探测命令本身失败/)
+  assert.equal(host.status({ sessionId: 's1' })[0].status, 'failed')
+})
+
+test('命令探测优先走宿主 shell', async () => {
+  const calls = []
+  const { clock, spawned, prompts, host } = harness({
+    shell: async (command) => {
+      calls.push(command)
+      return { exitCode: 0, stdout: 'started', stderr: '' }
+    },
+  })
+  host.startPoll({ sessionId: 's1', command: 'curl -sf http://svc/health', intervalSec: 20, timeoutSec: 60, label: '等启动' })
+  await clock.advance(0)
+  await tick()
+  await clock.advance(COALESCE_MS)
+  assert.deepEqual(calls, ['curl -sf http://svc/health'])
+  assert.equal(spawned.length, 0)
+  assert.match(prompts[0].content[0].text, /条件已满足：started/)
 })
 
 test('探测命令找不到文件时立刻停，不再耗到超时', async () => {
