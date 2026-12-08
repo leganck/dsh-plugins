@@ -10,7 +10,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 export const name = 'dsh-wake'
-export const inject = ['tools', 'subprocess', 'sessionController', 'shell']
+export const inject = ['tools', 'subprocess', 'sessionController', 'shell', 'sandboxPolicy']
 
 export const DEFAULT_PATTERN = '^DSH_WAKE:[ \\t]*(.*)$'
 export const MAX_RUNS_PER_SESSION = 8
@@ -1116,7 +1116,8 @@ export function parseDockerState(text) {
 async function runShell(ctx, command, cwd) {
   const shell = ctx.shell
   if (!shell || typeof shell.execute !== 'function') throw new Error('宿主 shell 不可用')
-  const policy = ctx.sandboxPolicy?.resolve?.()
+  let policy
+  try { policy = ctx.sandboxPolicy?.resolve?.() } catch { policy = undefined }
   const execution = await shell.execute({
     command: String(command),
     workdir: cwd,
