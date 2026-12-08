@@ -312,17 +312,17 @@
         "keywords": [],
         "labels": [],
         "sortKeys": {
-          "published": 1796716812
+          "published": 1796716965
         }
       },
       "versions": [
         {
-          "version": "0.2.7",
-          "publishTimestamp": 1796716812,
+          "version": "0.2.8",
+          "publishTimestamp": 1796716965,
           "source": {
             "type": "git",
             "url": "https://github.com/leganck/dsh-plugins.git",
-            "commit": "7bd6689c283350115d86eafb2efe298a606e608f",
+            "commit": "d6e7b0a340a16e7513827523bc261ec21b0be34f",
             "path": "plugins/dsh-wake"
           }
         }
