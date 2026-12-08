@@ -451,6 +451,15 @@ test('command 走 shell（Windows 用 bash，其余 /bin/sh）', () => {
   assert.equal(readShellExit('还在跑'), null)
 })
 
+test('没有退出码、没有信号时带上真实错误', async () => {
+  const { spawned, prompts, host } = harness()
+  const run = host.start({ sessionId: 'session-a', argv: ['node', 'watch.mjs'], label: '等构建' })
+  spawned[0].proc.exit({ exitCode: null, signal: null, error: new Error('File not found: bash') })
+  await run.finished
+  assert.match(prompts[0].content[0].text, /File not found: bash/)
+  assert.doesNotMatch(prompts[0].content[0].text, /信号 未知/)
+})
+
 test('终端没有退出码时从 DSH_WAKE_EXIT 恢复，并带上最后输出', async () => {
   const { spawned, prompts, host } = harness()
   host.start({ sessionId: 'session-a', argv: ['node', 'watch.mjs'], label: '等构建' })

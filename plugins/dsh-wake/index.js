@@ -753,9 +753,13 @@ export function createWakeHost(deps) {
       } else if (reported && !stderr) {
         // 匹配行已经报过异常，退出码本身没有新信息：不再单独补一条。
       } else {
-        const reason = run.exitCode === null
-          ? `脚本已退出，信号 ${run.signal || '未知'}。`
-          : `脚本已退出，退出码 ${run.exitCode}。`
+        const reason = run.exitCode !== null && run.exitCode !== undefined
+          ? `脚本已退出，退出码 ${run.exitCode}。`
+          : run.signal
+            ? `脚本已退出，信号 ${run.signal}。`
+            : run.lastError
+              ? `脚本已退出：${run.lastError}`
+              : '脚本已退出，没有退出码，也没有输出。'
         const tail = tailBytes(run.stdoutText.trim(), 500).trim()
         const body = [reason, stderr, tail && tail !== stderr ? `最后输出：\n${tail}` : ''].filter(Boolean).join('\n')
         enqueue(run, buildWakeText(run.label, body), undefined, `${run.key}#status`)
@@ -900,16 +904,16 @@ function publicRun(run) {
     exitCode: run.exitCode,
     signal: run.signal,
     timedOut: run.timedOut === true,
-    probe: run.probe
-      ? {
+    ...(run.probe ? {
+      probe: {
         kind: run.probe.kind,
         title: run.probe.title,
         intervalSec: Math.round(run.probe.intervalMs / 1000),
         timeoutSec: Math.round(run.probe.timeoutMs / 1000),
         probes: run.probes,
         lastProbe: run.lastProbe,
-      }
-      : undefined,
+      },
+    } : {}),
     finished: run.finished,
   }
 }
@@ -1082,11 +1086,19 @@ export function parseDockerState(text) {
 
 
 /**
- * 优先用终端启动。管道在 Windows 上会缓冲整段输出，进程退出前读不到唤醒行。
- * 没有 spawnTerminal 时退回管道，测试用的 spawn 不受影响。
+ * 用管道启动，和 ops_bash 同一条路。
+ * 终端（node-pty）在 Windows 上会直接报 File not found，监视还没开始就退出。
  */
 function spawnScript(ctx, spec) {
   const subprocess = ctx.subprocess
+  // 终端（node-pty）在 Windows 上经常直接报 File not found，监视还没开始就退出。
+  // 管道启动和 ops_bash 同一条路，命令能真正跑起来。
+  if (typeof subprocess.spawn === 'function') {
+    return subprocess.spawn({
+      ...spec,
+      env: { ...process.env, PYTHONUNBUFFERED: '1', ...(spec.env ?? {}) },
+    })
+  }
   if (typeof subprocess.spawnTerminal !== 'function') return subprocess.spawn(spec)
   // node-pty 不查 PATH，argv[0] 必须是绝对路径，否则 Windows 上报 File not found。
   const argv = [...spec.argv]
